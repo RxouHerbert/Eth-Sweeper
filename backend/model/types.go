@@ -222,6 +222,30 @@ type GasAnalyticsResponse struct {
 	Monthly       []GasMonthly `json:"monthly"`
 }
 
+// Token Approvals types
+
+type ApprovalRequest struct {
+	Address string `json:"address" binding:"required"`
+}
+
+type TokenApproval struct {
+	Token       string `json:"token"`
+	TokenName   string `json:"token_name"`
+	TokenSymbol string `json:"token_symbol"`
+	Spender     string `json:"spender"`
+	SpenderName string `json:"spender_name,omitempty"`
+	Allowance   string `json:"allowance"`
+	IsUnlimited bool   `json:"is_unlimited"`
+	TxHash      string `json:"tx_hash"`
+	Timestamp   string `json:"timestamp"`
+}
+
+type TokenApprovalsResponse struct {
+	Approvals      []TokenApproval `json:"approvals"`
+	TotalCount     int             `json:"total_count"`
+	UnlimitedCount int             `json:"unlimited_count"`
+}
+
 // ENS types
 
 type ENSRequest struct {

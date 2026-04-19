@@ -16,15 +16,17 @@ type Handler struct {
 	ens       *service.ENSService
 	csv       *service.CSVService
 	gas       *service.GasService
+	approvals *service.ApprovalsService
 }
 
-func NewHandler(etherscan *service.EtherscanClient, graph *service.GraphService, ens *service.ENSService, csv *service.CSVService, gas *service.GasService) *Handler {
+func NewHandler(etherscan *service.EtherscanClient, graph *service.GraphService, ens *service.ENSService, csv *service.CSVService, gas *service.GasService, approvals *service.ApprovalsService) *Handler {
 	return &Handler{
 		etherscan: etherscan,
 		graph:     graph,
 		ens:       ens,
 		csv:       csv,
 		gas:       gas,
+		approvals: approvals,
 	}
 }
 
@@ -167,10 +169,25 @@ func (h *Handler) GetGasAnalytics(c *gin.Context) {
 
 // POST /api/token-approvals — 代幣授權檢查
 func (h *Handler) GetTokenApprovals(c *gin.Context) {
-	// TODO: 接收 address，查詢 ERC-20 approve 事件
-	// 列出哪些合約被授權可以花費多少代幣
-	// 使用 Etherscan event log API
-	c.JSON(http.StatusNotImplemented, gin.H{"error": "Not implemented yet"})
+	var req model.ApprovalRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid request: " + err.Error()})
+		return
+	}
+
+	req.Address = strings.ToLower(strings.TrimSpace(req.Address))
+	if !isValidEthAddress(req.Address) {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid Ethereum address"})
+		return
+	}
+
+	resp, err := h.approvals.GetApprovals(req.Address)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to fetch token approvals: " + err.Error()})
+		return
+	}
+
+	c.JSON(http.StatusOK, resp)
 }
 
 // POST /api/risk-score — 地址風險評分

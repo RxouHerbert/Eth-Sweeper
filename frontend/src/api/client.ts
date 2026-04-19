@@ -1,11 +1,44 @@
-import type { ScanRequest, ScanResponse, GraphRequest, GraphResponse, BalanceResponse } from '../types';
+import type {
+  ScanRequest,
+  ScanResponse,
+  GraphRequest,
+  GraphResponse,
+  BalanceResponse,
+  AuthResponse,
+  UserMarksResponse,
+  UserNamesResponse,
+  UserHistoryResponse,
+} from '../types';
 
 const BASE_URL = '/api';
+
+let authToken: string | null = localStorage.getItem('eth-sweeper-token');
+
+export function setAuthToken(token: string | null) {
+  authToken = token;
+  if (token) {
+    localStorage.setItem('eth-sweeper-token', token);
+  } else {
+    localStorage.removeItem('eth-sweeper-token');
+  }
+}
+
+export function getAuthToken(): string | null {
+  return authToken;
+}
+
+function headers(): Record<string, string> {
+  const h: Record<string, string> = { 'Content-Type': 'application/json' };
+  if (authToken) {
+    h['Authorization'] = `Bearer ${authToken}`;
+  }
+  return h;
+}
 
 async function post<T>(path: string, body: unknown): Promise<T> {
   const res = await fetch(`${BASE_URL}${path}`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: headers(),
     body: JSON.stringify(body),
   });
 
@@ -16,6 +49,22 @@ async function post<T>(path: string, body: unknown): Promise<T> {
 
   return res.json();
 }
+
+async function get<T>(path: string): Promise<T> {
+  const res = await fetch(`${BASE_URL}${path}`, {
+    method: 'GET',
+    headers: headers(),
+  });
+
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({ error: 'Unknown error' }));
+    throw new Error(err.error || `HTTP ${res.status}`);
+  }
+
+  return res.json();
+}
+
+// Public API
 
 export async function scanAddress(req: ScanRequest): Promise<ScanResponse> {
   return post<ScanResponse>('/scan', req);
@@ -29,6 +78,42 @@ export async function getBalance(address: string): Promise<BalanceResponse> {
   return post<BalanceResponse>('/balance', { address });
 }
 
+// Auth API
+
+export async function register(email: string, password: string): Promise<AuthResponse> {
+  return post<AuthResponse>('/auth/register', { email, password });
+}
+
+export async function login(email: string, password: string): Promise<AuthResponse> {
+  return post<AuthResponse>('/auth/login', { email, password });
+}
+
+export async function getMe(): Promise<AuthResponse['user']> {
+  return get<AuthResponse['user']>('/auth/me');
+}
+
+// User data API (require auth)
+
+export async function getUserMarks(): Promise<UserMarksResponse> {
+  return get<UserMarksResponse>('/user/marks');
+}
+
+export async function setUserMark(address: string, marked: boolean): Promise<void> {
+  await post('/user/marks', { address, marked });
+}
+
+export async function getUserNames(): Promise<UserNamesResponse> {
+  return get<UserNamesResponse>('/user/names');
+}
+
+export async function setUserName(address: string, name: string): Promise<void> {
+  await post('/user/names', { address, name });
+}
+
+export async function getUserHistory(): Promise<UserHistoryResponse> {
+  return get<UserHistoryResponse>('/user/history');
+}
+
 // TODO: 待實作的 API
 
 export async function resolveENS(name: string): Promise<{ address: string }> {
@@ -38,7 +123,7 @@ export async function resolveENS(name: string): Promise<{ address: string }> {
 export async function exportCSV(address: string): Promise<Blob> {
   const res = await fetch(`${BASE_URL}/export`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: headers(),
     body: JSON.stringify({ address }),
   });
   return res.blob();

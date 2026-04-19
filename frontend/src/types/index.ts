@@ -57,3 +57,33 @@ export interface BalanceResponse {
   eth_balance: string;
   tokens: TokenBalance[];
 }
+
+// Auth types
+
+export interface User {
+  id: string;
+  email: string;
+  created_at: string;
+}
+
+export interface AuthResponse {
+  token: string;
+  user: User;
+}
+
+export interface UserMarksResponse {
+  marks: string[];
+}
+
+export interface UserNamesResponse {
+  names: Record<string, string>;
+}
+
+export interface UserHistoryEntry {
+  address: string;
+  timestamp: number;
+}
+
+export interface UserHistoryResponse {
+  history: UserHistoryEntry[];
+}

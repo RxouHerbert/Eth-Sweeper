@@ -143,12 +143,20 @@ export async function resolveENS(name: string): Promise<ENSResponse> {
   return post<ENSResponse>('/resolve-ens', { name });
 }
 
-export async function exportCSV(address: string): Promise<Blob> {
+export async function exportCSV(address: string, category?: string): Promise<Blob> {
+  const body: { address: string; category?: string } = { address };
+  if (category) {
+    body.category = category;
+  }
   const res = await fetch(`${BASE_URL}/export`, {
     method: 'POST',
     headers: headers(),
-    body: JSON.stringify({ address }),
+    body: JSON.stringify(body),
   });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({ error: 'Unknown error' }));
+    throw new Error(err.error || `HTTP ${res.status}`);
+  }
   return res.blob();
 }
 

@@ -20,6 +20,7 @@ import {
   getUserHistory,
   addUserHistory,
   deleteAllUserMarks,
+  exportCSV,
 } from './api/client';
 import type { Transaction, GraphResponse } from './types';
 
@@ -208,6 +209,23 @@ function App() {
     [handleScanInternal],
   );
 
+  const handleExportCSV = useCallback(async () => {
+    if (!currentAddress) return;
+    try {
+      const blob = await exportCSV(currentAddress);
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `eth-sweeper-${currentAddress.slice(0, 10)}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to export CSV');
+    }
+  }, [currentAddress]);
+
   const hasResults = !loading && (transactions.length > 0 || graphData);
 
   return (
@@ -269,13 +287,21 @@ function App() {
                 </a>
               </div>
               {transactions.length > 0 && (
-                <button
-                  onClick={() => setPanelOpen(!panelOpen)}
-                  className="flex items-center gap-1.5 px-3 py-1.5 text-sm bg-gray-800 text-gray-300 rounded-lg hover:bg-gray-700 border border-gray-700 transition-colors"
-                >
-                  <span>{panelOpen ? '隱藏' : '顯示'}交易列表</span>
-                  <span className="text-xs text-gray-500">({transactions.length})</span>
-                </button>
+                <div className="flex items-center gap-2">
+                  <button
+                    onClick={() => setPanelOpen(!panelOpen)}
+                    className="flex items-center gap-1.5 px-3 py-1.5 text-sm bg-gray-800 text-gray-300 rounded-lg hover:bg-gray-700 border border-gray-700 transition-colors"
+                  >
+                    <span>{panelOpen ? '隱藏' : '顯示'}交易列表</span>
+                    <span className="text-xs text-gray-500">({transactions.length})</span>
+                  </button>
+                  <button
+                    onClick={handleExportCSV}
+                    className="flex items-center gap-1.5 px-3 py-1.5 text-sm bg-gray-800 text-gray-300 rounded-lg hover:bg-gray-700 border border-gray-700 transition-colors"
+                  >
+                    匯出 CSV
+                  </button>
+                </div>
               )}
             </div>
           )}

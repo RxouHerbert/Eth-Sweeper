@@ -9,6 +9,7 @@ import type {
   UserNamesResponse,
   UserHistoryResponse,
   ENSResponse,
+  GasAnalyticsResponse,
 } from '../types';
 
 const BASE_URL = '/api';
@@ -160,8 +161,8 @@ export async function exportCSV(address: string, category?: string): Promise<Blo
   return res.blob();
 }
 
-export async function getGasAnalytics(address: string): Promise<unknown> {
-  return post('/gas-analytics', { address });
+export async function getGasAnalytics(address: string): Promise<GasAnalyticsResponse> {
+  return post<GasAnalyticsResponse>('/gas-analytics', { address });
 }
 
 export async function getTokenApprovals(address: string): Promise<unknown> {

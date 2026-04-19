@@ -92,3 +92,20 @@ export interface ENSResponse {
   address: string;
   name: string;
 }
+
+export interface GasMonthly {
+  month: string;
+  tx_count: number;
+  gas_used: string;
+  gas_spent: string;
+}
+
+export interface GasAnalyticsResponse {
+  total_tx_count: number;
+  total_gas_used: string;
+  total_gas_spent: string;
+  avg_gas_per_tx: string;
+  max_gas_tx: string;
+  max_gas_spent: string;
+  monthly: GasMonthly[];
+}

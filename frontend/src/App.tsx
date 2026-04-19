@@ -8,6 +8,7 @@ import NodeContextMenu from './components/NodeContextMenu';
 import BalanceCard from './components/BalanceCard';
 import TransactionTimeline from './components/TransactionTimeline';
 import SankeyChart from './components/SankeyChart';
+import GasAnalyticsCard from './components/GasAnalyticsCard';
 import AuthModal from './components/AuthModal';
 import { useAuth } from './contexts/AuthContext';
 import {
@@ -314,6 +315,7 @@ function App() {
                 <TransactionTimeline transactions={transactions} centerAddress={currentAddress} />
                 <SankeyChart transactions={transactions} centerAddress={currentAddress} />
               </div>
+              <GasAnalyticsCard address={currentAddress} />
             </>
           )}
 

@@ -8,7 +8,17 @@ import NodeContextMenu from './components/NodeContextMenu';
 import BalanceCard from './components/BalanceCard';
 import TransactionTimeline from './components/TransactionTimeline';
 import SankeyChart from './components/SankeyChart';
-import { scanAddress, getGraph } from './api/client';
+import AuthModal from './components/AuthModal';
+import { useAuth } from './contexts/AuthContext';
+import {
+  scanAddress,
+  getGraph,
+  getUserMarks,
+  setUserMark,
+  getUserNames,
+  setUserName,
+  getUserHistory,
+} from './api/client';
 import type { Transaction, GraphResponse } from './types';
 
 const HISTORY_KEY = 'eth-sweeper-history';
@@ -28,6 +38,7 @@ interface ContextMenuState {
 }
 
 function App() {
+  const { user, isAuthenticated, logout, loading: authLoading } = useAuth();
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [graphData, setGraphData] = useState<GraphResponse | null>(null);
   const [loading, setLoading] = useState(false);
@@ -39,6 +50,7 @@ function App() {
   const [customNames, setCustomNames] = useState<Record<string, string>>({});
   const [contextMenu, setContextMenu] = useState<ContextMenuState | null>(null);
   const [filterAddress, setFilterAddress] = useState<string | undefined>();
+  const [showAuthModal, setShowAuthModal] = useState(false);
 
   const scanFromUrl = useCallback((url?: string) => {
     const params = new URLSearchParams(url || window.location.search);
@@ -49,24 +61,35 @@ function App() {
     return null;
   }, []);
 
+  // Load data: from backend if authenticated, from localStorage otherwise
   useEffect(() => {
-    try {
-      const stored = localStorage.getItem(HISTORY_KEY);
-      if (stored) setHistory(JSON.parse(stored));
-    } catch {
-      /* ignore */
-    }
-    try {
-      const stored = localStorage.getItem(MARKS_KEY);
-      if (stored) setMarkedAddresses(new Set(JSON.parse(stored)));
-    } catch {
-      /* ignore */
-    }
-    try {
-      const stored = localStorage.getItem(NAMES_KEY);
-      if (stored) setCustomNames(JSON.parse(stored));
-    } catch {
-      /* ignore */
+    if (authLoading) return;
+
+    if (isAuthenticated) {
+      // Sync from backend
+      getUserMarks()
+        .then((resp) => setMarkedAddresses(new Set(resp.marks)))
+        .catch(() => {});
+      getUserNames()
+        .then((resp) => setCustomNames(resp.names))
+        .catch(() => {});
+      getUserHistory()
+        .then((resp) => setHistory(resp.history.map((h) => ({ address: h.address, timestamp: h.timestamp }))))
+        .catch(() => {});
+    } else {
+      // Fallback to localStorage
+      try {
+        const stored = localStorage.getItem(HISTORY_KEY);
+        if (stored) setHistory(JSON.parse(stored));
+      } catch { /* ignore */ }
+      try {
+        const stored = localStorage.getItem(MARKS_KEY);
+        if (stored) setMarkedAddresses(new Set(JSON.parse(stored)));
+      } catch { /* ignore */ }
+      try {
+        const stored = localStorage.getItem(NAMES_KEY);
+        if (stored) setCustomNames(JSON.parse(stored));
+      } catch { /* ignore */ }
     }
 
     const addrFromUrl = scanFromUrl();
@@ -74,7 +97,7 @@ function App() {
       handleScanInternal(addrFromUrl, false);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [authLoading, isAuthenticated]);
 
   useEffect(() => {
     const onPopState = () => {
@@ -96,17 +119,21 @@ function App() {
   const toggleMark = useCallback((address: string) => {
     setMarkedAddresses((prev) => {
       const next = new Set(prev);
-      if (next.has(address)) {
-        next.delete(address);
-      } else {
+      const willMark = !next.has(address);
+      if (willMark) {
         next.add(address);
+      } else {
+        next.delete(address);
       }
       localStorage.setItem(MARKS_KEY, JSON.stringify([...next]));
+      if (isAuthenticated) {
+        setUserMark(address, willMark).catch(() => {});
+      }
       return next;
     });
-  }, []);
+  }, [isAuthenticated]);
 
-  const setCustomName = useCallback((address: string, name: string) => {
+  const setCustomNameFn = useCallback((address: string, name: string) => {
     setCustomNames((prev) => {
       const next = { ...prev };
       if (name) {
@@ -115,9 +142,12 @@ function App() {
         delete next[address];
       }
       localStorage.setItem(NAMES_KEY, JSON.stringify(next));
+      if (isAuthenticated) {
+        setUserName(address, name).catch(() => {});
+      }
       return next;
     });
-  }, []);
+  }, [isAuthenticated]);
 
   const saveHistory = useCallback((address: string) => {
     setHistory((prev) => {
@@ -194,6 +224,23 @@ function App() {
               <h1 className="text-3xl font-bold text-white tracking-tight">ETH Sweeper</h1>
             </div>
             <p className="text-gray-400">掃描任意 Ethereum 錢包地址，查看交易紀錄與地址關係圖</p>
+
+            {/* Auth bar */}
+            <div className="flex justify-center gap-2 text-sm">
+              {isAuthenticated ? (
+                <>
+                  <span className="text-gray-400">{user?.email}</span>
+                  <button onClick={logout} className="text-indigo-400 hover:underline">登出</button>
+                </>
+              ) : (
+                <button
+                  onClick={() => setShowAuthModal(true)}
+                  className="text-indigo-400 hover:underline"
+                >
+                  登入 / 註冊
+                </button>
+              )}
+            </div>
           </div>
 
           {/* Input */}
@@ -321,7 +368,7 @@ function App() {
           isCenter={contextMenu.nodeId.toLowerCase() === currentAddress.toLowerCase()}
           currentName={customNames[contextMenu.nodeId] || ''}
           onMark={() => toggleMark(contextMenu.nodeId)}
-          onRename={(name) => setCustomName(contextMenu.nodeId, name)}
+          onRename={(name) => setCustomNameFn(contextMenu.nodeId, name)}
           onShowTransactions={() => {
             setFilterAddress(contextMenu.nodeId);
             setPanelOpen(true);
@@ -329,6 +376,9 @@ function App() {
           onClose={() => setContextMenu(null)}
         />
       )}
+
+      {/* Auth Modal */}
+      {showAuthModal && <AuthModal onClose={() => setShowAuthModal(false)} />}
 
       {/* Footer */}
       <footer className="border-t border-gray-800 bg-gray-900/50 mt-auto">

@@ -89,6 +89,8 @@ type EtherscanNormalTx struct {
 	To          string `json:"to"`
 	Value       string `json:"value"`
 	IsError     string `json:"isError"`
+	GasUsed     string `json:"gasUsed"`
+	GasPrice    string `json:"gasPrice"`
 }
 
 type EtherscanInternalTx struct {
@@ -195,6 +197,29 @@ type SetMarkRequest struct {
 type SetNameRequest struct {
 	Address string `json:"address" binding:"required"`
 	Name    string `json:"name"`
+}
+
+// Gas analytics types
+
+type GasRequest struct {
+	Address string `json:"address" binding:"required"`
+}
+
+type GasMonthly struct {
+	Month    string `json:"month"`
+	TxCount  int    `json:"tx_count"`
+	GasUsed  string `json:"gas_used"`
+	GasSpent string `json:"gas_spent"`
+}
+
+type GasAnalyticsResponse struct {
+	TotalTxCount  int          `json:"total_tx_count"`
+	TotalGasUsed  string       `json:"total_gas_used"`
+	TotalGasSpent string       `json:"total_gas_spent"`
+	AvgGasPerTx   string       `json:"avg_gas_per_tx"`
+	MaxGasTx      string       `json:"max_gas_tx"`
+	MaxGasSpent   string       `json:"max_gas_spent"`
+	Monthly       []GasMonthly `json:"monthly"`
 }
 
 // ENS types

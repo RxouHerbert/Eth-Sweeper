@@ -15,14 +15,16 @@ type Handler struct {
 	graph     *service.GraphService
 	ens       *service.ENSService
 	csv       *service.CSVService
+	gas       *service.GasService
 }
 
-func NewHandler(etherscan *service.EtherscanClient, graph *service.GraphService, ens *service.ENSService, csv *service.CSVService) *Handler {
+func NewHandler(etherscan *service.EtherscanClient, graph *service.GraphService, ens *service.ENSService, csv *service.CSVService, gas *service.GasService) *Handler {
 	return &Handler{
 		etherscan: etherscan,
 		graph:     graph,
 		ens:       ens,
 		csv:       csv,
+		gas:       gas,
 	}
 }
 
@@ -142,9 +144,25 @@ func (h *Handler) ExportCSV(c *gin.Context) {
 
 // POST /api/gas-analytics — Gas 使用分析
 func (h *Handler) GetGasAnalytics(c *gin.Context) {
-	// TODO: 接收 address，統計 gas 花費（總量、平均、最高、按月分組）
-	// 需要在 EtherscanNormalTx 中加入 gasUsed, gasPrice 欄位
-	c.JSON(http.StatusNotImplemented, gin.H{"error": "Not implemented yet"})
+	var req model.GasRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid request: " + err.Error()})
+		return
+	}
+
+	req.Address = strings.ToLower(strings.TrimSpace(req.Address))
+	if !isValidEthAddress(req.Address) {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid Ethereum address"})
+		return
+	}
+
+	resp, err := h.gas.Analyze(req.Address)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to analyze gas: " + err.Error()})
+		return
+	}
+
+	c.JSON(http.StatusOK, resp)
 }
 
 // POST /api/token-approvals — 代幣授權檢查

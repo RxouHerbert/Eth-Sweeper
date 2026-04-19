@@ -418,6 +418,29 @@ func (c *EtherscanClient) fetchNFTTx(address string, page, offset int) ([]model.
 	return result, nil
 }
 
+func (c *EtherscanClient) FetchNormalTxRaw(address string, page, offset int) ([]model.EtherscanNormalTx, error) {
+	resp, err := c.callAPI(map[string]string{
+		"module":     "account",
+		"action":     "txlist",
+		"address":    address,
+		"startblock": "0",
+		"endblock":   "99999999",
+		"page":       strconv.Itoa(page),
+		"offset":     strconv.Itoa(offset),
+		"sort":       "desc",
+	})
+	if err != nil {
+		return nil, err
+	}
+
+	var txs []model.EtherscanNormalTx
+	if err := json.Unmarshal(resp.Result, &txs); err != nil {
+		return nil, nil
+	}
+
+	return txs, nil
+}
+
 func weiToEth(weiStr string) string {
 	if weiStr == "" || weiStr == "0" {
 		return "0"

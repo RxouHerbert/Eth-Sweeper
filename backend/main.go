@@ -29,8 +29,9 @@ func main() {
 
 	ensService := service.NewENSService(etherscanClient)
 	csvService := service.NewCSVService(etherscanClient)
+	gasService := service.NewGasService(etherscanClient)
 
-	h := handler.NewHandler(etherscanClient, graphService, ensService, csvService)
+	h := handler.NewHandler(etherscanClient, graphService, ensService, csvService, gasService)
 	ah := handler.NewAuthHandler(authService)
 	uh := handler.NewUserHandler(userService)
 

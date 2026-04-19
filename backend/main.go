@@ -1,6 +1,7 @@
 package main
 
 import (
+	"eth-sweeper/db"
 	"eth-sweeper/handler"
 	"eth-sweeper/service"
 	"log"
@@ -15,6 +16,11 @@ func main() {
 		log.Println("No .env file found, using system environment variables")
 	}
 
+	if err := db.Connect(); err != nil {
+		log.Fatal("Failed to connect to MongoDB:", err)
+	}
+	defer db.Disconnect()
+
 	etherscanClient := service.NewEtherscanClient()
 	graphService := service.NewGraphService(etherscanClient)
 	h := handler.NewHandler(etherscanClient, graphService)
@@ -24,7 +30,7 @@ func main() {
 	r.Use(cors.New(cors.Config{
 		AllowOrigins:     []string{"http://localhost:5173"},
 		AllowMethods:     []string{"GET", "POST", "OPTIONS"},
-		AllowHeaders:     []string{"Content-Type"},
+		AllowHeaders:     []string{"Content-Type", "Authorization"},
 		AllowCredentials: true,
 	}))
 

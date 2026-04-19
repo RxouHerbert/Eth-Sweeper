@@ -25,9 +25,11 @@ func main() {
 	etherscanClient := service.NewEtherscanClient()
 	graphService := service.NewGraphService(etherscanClient)
 	authService := service.NewAuthService()
+	userService := service.NewUserService()
 
 	h := handler.NewHandler(etherscanClient, graphService)
 	ah := handler.NewAuthHandler(authService)
+	uh := handler.NewUserHandler(userService)
 
 	r := gin.Default()
 
@@ -49,6 +51,16 @@ func main() {
 		api.POST("/auth/register", ah.Register)
 		api.POST("/auth/login", ah.Login)
 		api.GET("/auth/me", middleware.JWTAuth(authService), ah.Me)
+
+		// User data routes (require auth)
+		user := api.Group("/user", middleware.JWTAuth(authService))
+		{
+			user.GET("/marks", uh.GetMarks)
+			user.POST("/marks", uh.SetMark)
+			user.GET("/names", uh.GetNames)
+			user.POST("/names", uh.SetName)
+			user.GET("/history", uh.GetHistory)
+		}
 
 		// TODO: 待實作的 API
 		api.POST("/resolve-ens", h.ResolveENS)

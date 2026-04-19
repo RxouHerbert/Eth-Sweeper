@@ -3,6 +3,7 @@ package handler
 import (
 	"eth-sweeper/model"
 	"eth-sweeper/service"
+	"fmt"
 	"net/http"
 	"strings"
 
@@ -13,13 +14,15 @@ type Handler struct {
 	etherscan *service.EtherscanClient
 	graph     *service.GraphService
 	ens       *service.ENSService
+	csv       *service.CSVService
 }
 
-func NewHandler(etherscan *service.EtherscanClient, graph *service.GraphService, ens *service.ENSService) *Handler {
+func NewHandler(etherscan *service.EtherscanClient, graph *service.GraphService, ens *service.ENSService, csv *service.CSVService) *Handler {
 	return &Handler{
 		etherscan: etherscan,
 		graph:     graph,
 		ens:       ens,
+		csv:       csv,
 	}
 }
 
@@ -111,9 +114,30 @@ func (h *Handler) ResolveENS(c *gin.Context) {
 
 // POST /api/export — 匯出交易紀錄為 CSV
 func (h *Handler) ExportCSV(c *gin.Context) {
-	// TODO: 接收 address，查詢交易後轉為 CSV 格式回傳
-	// Content-Type: text/csv, Content-Disposition: attachment
-	c.JSON(http.StatusNotImplemented, gin.H{"error": "Not implemented yet"})
+	var req struct {
+		Address  string `json:"address" binding:"required"`
+		Category string `json:"category"`
+	}
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid request: " + err.Error()})
+		return
+	}
+
+	req.Address = strings.ToLower(strings.TrimSpace(req.Address))
+	if !isValidEthAddress(req.Address) {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid Ethereum address"})
+		return
+	}
+
+	data, err := h.csv.Export(req.Address, req.Category)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to export CSV: " + err.Error()})
+		return
+	}
+
+	filename := fmt.Sprintf("eth-sweeper-%s.csv", req.Address[:10])
+	c.Header("Content-Disposition", fmt.Sprintf("attachment; filename=%s", filename))
+	c.Data(http.StatusOK, "text/csv; charset=utf-8", data)
 }
 
 // POST /api/gas-analytics — Gas 使用分析

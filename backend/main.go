@@ -3,6 +3,7 @@ package main
 import (
 	"eth-sweeper/db"
 	"eth-sweeper/handler"
+	"eth-sweeper/middleware"
 	"eth-sweeper/service"
 	"log"
 
@@ -23,22 +24,31 @@ func main() {
 
 	etherscanClient := service.NewEtherscanClient()
 	graphService := service.NewGraphService(etherscanClient)
+	authService := service.NewAuthService()
+
 	h := handler.NewHandler(etherscanClient, graphService)
+	ah := handler.NewAuthHandler(authService)
 
 	r := gin.Default()
 
 	r.Use(cors.New(cors.Config{
 		AllowOrigins:     []string{"http://localhost:5173"},
-		AllowMethods:     []string{"GET", "POST", "OPTIONS"},
+		AllowMethods:     []string{"GET", "POST", "DELETE", "OPTIONS"},
 		AllowHeaders:     []string{"Content-Type", "Authorization"},
 		AllowCredentials: true,
 	}))
 
 	api := r.Group("/api")
 	{
+		// Public routes
 		api.POST("/scan", h.ScanAddress)
 		api.POST("/graph", h.GetGraph)
 		api.POST("/balance", h.GetBalance)
+
+		// Auth routes
+		api.POST("/auth/register", ah.Register)
+		api.POST("/auth/login", ah.Login)
+		api.GET("/auth/me", middleware.JWTAuth(authService), ah.Me)
 
 		// TODO: 待實作的 API
 		api.POST("/resolve-ens", h.ResolveENS)

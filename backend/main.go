@@ -27,7 +27,9 @@ func main() {
 	authService := service.NewAuthService()
 	userService := service.NewUserService()
 
-	h := handler.NewHandler(etherscanClient, graphService)
+	ensService := service.NewENSService(etherscanClient)
+
+	h := handler.NewHandler(etherscanClient, graphService, ensService)
 	ah := handler.NewAuthHandler(authService)
 	uh := handler.NewUserHandler(userService)
 

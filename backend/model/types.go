@@ -196,3 +196,14 @@ type SetNameRequest struct {
 	Address string `json:"address" binding:"required"`
 	Name    string `json:"name"`
 }
+
+// ENS types
+
+type ENSRequest struct {
+	Name string `json:"name" binding:"required"`
+}
+
+type ENSResponse struct {
+	Address string `json:"address"`
+	Name    string `json:"name"`
+}

@@ -12,12 +12,14 @@ import (
 type Handler struct {
 	etherscan *service.EtherscanClient
 	graph     *service.GraphService
+	ens       *service.ENSService
 }
 
-func NewHandler(etherscan *service.EtherscanClient, graph *service.GraphService) *Handler {
+func NewHandler(etherscan *service.EtherscanClient, graph *service.GraphService, ens *service.ENSService) *Handler {
 	return &Handler{
 		etherscan: etherscan,
 		graph:     graph,
+		ens:       ens,
 	}
 }
 
@@ -89,9 +91,22 @@ func (h *Handler) GetBalance(c *gin.Context) {
 
 // POST /api/resolve-ens — ENS 名稱解析
 func (h *Handler) ResolveENS(c *gin.Context) {
-	// TODO: 接收 ENS 名稱（如 vitalik.eth），回傳對應的 0x 地址
-	// 使用 Etherscan proxy/eth_call 或第三方 ENS API
-	c.JSON(http.StatusNotImplemented, gin.H{"error": "Not implemented yet"})
+	var req model.ENSRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid request: " + err.Error()})
+		return
+	}
+
+	address, err := h.ens.Resolve(req.Name)
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+
+	c.JSON(http.StatusOK, model.ENSResponse{
+		Address: address,
+		Name:    req.Name,
+	})
 }
 
 // POST /api/export — 匯出交易紀錄為 CSV

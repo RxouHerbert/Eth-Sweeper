@@ -18,6 +18,8 @@ import {
   getUserNames,
   setUserName,
   getUserHistory,
+  addUserHistory,
+  deleteAllUserMarks,
 } from './api/client';
 import type { Transaction, GraphResponse } from './types';
 
@@ -156,7 +158,10 @@ function App() {
       localStorage.setItem(HISTORY_KEY, JSON.stringify(updated));
       return updated;
     });
-  }, []);
+    if (isAuthenticated) {
+      addUserHistory(address).catch(() => {});
+    }
+  }, [isAuthenticated]);
 
   const handleScanInternal = useCallback(
     async (address: string, pushHistory: boolean = true) => {
@@ -293,7 +298,12 @@ function App() {
               customNames={customNames}
               onNavigate={handleScan}
               onRemove={toggleMark}
-              onClearAll={() => saveMarks(new Set())}
+              onClearAll={() => {
+                saveMarks(new Set());
+                if (isAuthenticated) {
+                  deleteAllUserMarks().catch(() => {});
+                }
+              }}
             />
           )}
 

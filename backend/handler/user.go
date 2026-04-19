@@ -85,3 +85,33 @@ func (h *UserHandler) GetHistory(c *gin.Context) {
 
 	c.JSON(http.StatusOK, model.UserHistoryResponse{History: history})
 }
+
+func (h *UserHandler) AddHistory(c *gin.Context) {
+	userID := c.GetString("user_id")
+
+	var req struct {
+		Address string `json:"address" binding:"required"`
+	}
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid request: " + err.Error()})
+		return
+	}
+
+	if err := h.userService.AddHistory(userID, req.Address); err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to add history: " + err.Error()})
+		return
+	}
+
+	c.JSON(http.StatusOK, gin.H{"ok": true})
+}
+
+func (h *UserHandler) DeleteAllMarks(c *gin.Context) {
+	userID := c.GetString("user_id")
+
+	if err := h.userService.DeleteAllMarks(userID); err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to delete marks: " + err.Error()})
+		return
+	}
+
+	c.JSON(http.StatusOK, gin.H{"ok": true})
+}

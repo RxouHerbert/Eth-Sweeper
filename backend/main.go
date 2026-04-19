@@ -57,9 +57,11 @@ func main() {
 		{
 			user.GET("/marks", uh.GetMarks)
 			user.POST("/marks", uh.SetMark)
+			user.DELETE("/marks", uh.DeleteAllMarks)
 			user.GET("/names", uh.GetNames)
 			user.POST("/names", uh.SetName)
 			user.GET("/history", uh.GetHistory)
+			user.POST("/history", uh.AddHistory)
 		}
 
 		// TODO: 待實作的 API

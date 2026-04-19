@@ -64,6 +64,20 @@ async function get<T>(path: string): Promise<T> {
   return res.json();
 }
 
+async function del<T = void>(path: string): Promise<T> {
+  const res = await fetch(`${BASE_URL}${path}`, {
+    method: 'DELETE',
+    headers: headers(),
+  });
+
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({ error: 'Unknown error' }));
+    throw new Error(err.error || `HTTP ${res.status}`);
+  }
+
+  return res.json();
+}
+
 // Public API
 
 export async function scanAddress(req: ScanRequest): Promise<ScanResponse> {
@@ -112,6 +126,14 @@ export async function setUserName(address: string, name: string): Promise<void> 
 
 export async function getUserHistory(): Promise<UserHistoryResponse> {
   return get<UserHistoryResponse>('/user/history');
+}
+
+export async function addUserHistory(address: string): Promise<void> {
+  await post('/user/history', { address });
+}
+
+export async function deleteAllUserMarks(): Promise<void> {
+  await del('/user/marks');
 }
 
 // TODO: 待實作的 API

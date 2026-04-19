@@ -4,6 +4,7 @@ import (
 	"context"
 	"eth-sweeper/db"
 	"eth-sweeper/model"
+	"fmt"
 	"time"
 
 	"go.mongodb.org/mongo-driver/v2/bson"
@@ -56,6 +57,16 @@ func (s *UserService) SetMark(userID, address string, marked bool) error {
 
 	_, err := db.Marks().DeleteOne(ctx, bson.M{"user_id": userID, "address": address})
 	return err
+}
+
+func (s *UserService) DeleteAllMarks(userID string) error {
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+
+	if _, err := db.Marks().DeleteMany(ctx, bson.M{"user_id": userID}); err != nil {
+		return fmt.Errorf("failed to delete all marks: %w", err)
+	}
+	return nil
 }
 
 // Names
@@ -133,7 +144,9 @@ func (s *UserService) AddHistory(userID, address string) error {
 	defer cancel()
 
 	// Remove existing entry for this address (dedup)
-	_, _ = db.History().DeleteMany(ctx, bson.M{"user_id": userID, "address": address})
+	if _, err := db.History().DeleteMany(ctx, bson.M{"user_id": userID, "address": address}); err != nil {
+		return fmt.Errorf("failed to delete existing history: %w", err)
+	}
 
 	_, err := db.History().InsertOne(ctx, model.UserHistory{
 		UserID:    userID,

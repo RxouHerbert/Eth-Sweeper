@@ -7,6 +7,7 @@ import (
 	"os"
 	"time"
 
+	"go.mongodb.org/mongo-driver/v2/bson"
 	"go.mongodb.org/mongo-driver/v2/mongo"
 	"go.mongodb.org/mongo-driver/v2/mongo/options"
 )
@@ -35,6 +36,54 @@ func Connect() error {
 
 	database = client.Database("eth-sweeper")
 	log.Println("Connected to MongoDB")
+
+	if err := ensureIndexes(); err != nil {
+		return fmt.Errorf("failed to create indexes: %w", err)
+	}
+
+	return nil
+}
+
+func ensureIndexes() error {
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+
+	// Unique index on users.email
+	_, err := database.Collection("users").Indexes().CreateOne(ctx, mongo.IndexModel{
+		Keys:    bson.D{{Key: "email", Value: 1}},
+		Options: options.Index().SetUnique(true),
+	})
+	if err != nil {
+		return fmt.Errorf("users email index: %w", err)
+	}
+
+	// Unique compound index on marks {user_id, address}
+	_, err = database.Collection("marks").Indexes().CreateOne(ctx, mongo.IndexModel{
+		Keys:    bson.D{{Key: "user_id", Value: 1}, {Key: "address", Value: 1}},
+		Options: options.Index().SetUnique(true),
+	})
+	if err != nil {
+		return fmt.Errorf("marks compound index: %w", err)
+	}
+
+	// Unique compound index on names {user_id, address}
+	_, err = database.Collection("names").Indexes().CreateOne(ctx, mongo.IndexModel{
+		Keys:    bson.D{{Key: "user_id", Value: 1}, {Key: "address", Value: 1}},
+		Options: options.Index().SetUnique(true),
+	})
+	if err != nil {
+		return fmt.Errorf("names compound index: %w", err)
+	}
+
+	// Compound index on history {user_id, timestamp desc}
+	_, err = database.Collection("history").Indexes().CreateOne(ctx, mongo.IndexModel{
+		Keys: bson.D{{Key: "user_id", Value: 1}, {Key: "timestamp", Value: -1}},
+	})
+	if err != nil {
+		return fmt.Errorf("history compound index: %w", err)
+	}
+
+	log.Println("MongoDB indexes ensured")
 	return nil
 }
 

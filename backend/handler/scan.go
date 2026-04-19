@@ -17,9 +17,10 @@ type Handler struct {
 	csv       *service.CSVService
 	gas       *service.GasService
 	approvals *service.ApprovalsService
+	decode    *service.DecodeService
 }
 
-func NewHandler(etherscan *service.EtherscanClient, graph *service.GraphService, ens *service.ENSService, csv *service.CSVService, gas *service.GasService, approvals *service.ApprovalsService) *Handler {
+func NewHandler(etherscan *service.EtherscanClient, graph *service.GraphService, ens *service.ENSService, csv *service.CSVService, gas *service.GasService, approvals *service.ApprovalsService, decode *service.DecodeService) *Handler {
 	return &Handler{
 		etherscan: etherscan,
 		graph:     graph,
@@ -27,6 +28,7 @@ func NewHandler(etherscan *service.EtherscanClient, graph *service.GraphService,
 		csv:       csv,
 		gas:       gas,
 		approvals: approvals,
+		decode:    decode,
 	}
 }
 
@@ -202,9 +204,25 @@ func (h *Handler) GetRiskScore(c *gin.Context) {
 
 // POST /api/contract-decode — 合約互動解碼
 func (h *Handler) DecodeContract(c *gin.Context) {
-	// TODO: 接收 tx hash，取得 input data 並解碼函式簽名
-	// 使用 Etherscan getabi + 4byte 解碼
-	c.JSON(http.StatusNotImplemented, gin.H{"error": "Not implemented yet"})
+	var req model.DecodeRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid request: " + err.Error()})
+		return
+	}
+
+	req.TxHash = strings.TrimSpace(req.TxHash)
+	if len(req.TxHash) != 66 || !strings.HasPrefix(req.TxHash, "0x") {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid transaction hash"})
+		return
+	}
+
+	resp, err := h.decode.Decode(req.TxHash)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to decode contract call: " + err.Error()})
+		return
+	}
+
+	c.JSON(http.StatusOK, resp)
 }
 
 func isValidEthAddress(addr string) bool {

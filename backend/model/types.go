@@ -246,6 +246,25 @@ type TokenApprovalsResponse struct {
 	UnlimitedCount int             `json:"unlimited_count"`
 }
 
+// Contract Decode types
+
+type DecodeRequest struct {
+	TxHash string `json:"tx_hash" binding:"required"`
+}
+
+type DecodedFunction struct {
+	Selector  string `json:"selector"`
+	Signature string `json:"signature"`
+	Name      string `json:"name"`
+}
+
+type DecodeResponse struct {
+	TxHash    string           `json:"tx_hash"`
+	To        string           `json:"to"`
+	InputData string           `json:"input_data"`
+	Function  *DecodedFunction `json:"function"`
+}
+
 // ENS types
 
 type ENSRequest struct {

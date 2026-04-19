@@ -123,3 +123,76 @@ type EtherscanNFTTx struct {
 	TokenName   string `json:"tokenName"`
 	TokenSymbol string `json:"tokenSymbol"`
 }
+
+// Auth types
+
+type User struct {
+	ID        string `json:"id" bson:"_id,omitempty"`
+	Email     string `json:"email" bson:"email"`
+	Password  string `json:"-" bson:"password"`
+	CreatedAt string `json:"created_at" bson:"created_at"`
+}
+
+type RegisterRequest struct {
+	Email    string `json:"email" binding:"required,email"`
+	Password string `json:"password" binding:"required,min=6"`
+}
+
+type LoginRequest struct {
+	Email    string `json:"email" binding:"required,email"`
+	Password string `json:"password" binding:"required"`
+}
+
+type AuthResponse struct {
+	Token string `json:"token"`
+	User  User   `json:"user"`
+}
+
+// User data types
+
+type UserMark struct {
+	ID      string `json:"id" bson:"_id,omitempty"`
+	UserID  string `json:"user_id" bson:"user_id"`
+	Address string `json:"address" bson:"address"`
+}
+
+type UserName struct {
+	ID      string `json:"id" bson:"_id,omitempty"`
+	UserID  string `json:"user_id" bson:"user_id"`
+	Address string `json:"address" bson:"address"`
+	Name    string `json:"name" bson:"name"`
+}
+
+type UserHistory struct {
+	ID        string `json:"id" bson:"_id,omitempty"`
+	UserID    string `json:"user_id" bson:"user_id"`
+	Address   string `json:"address" bson:"address"`
+	Timestamp int64  `json:"timestamp" bson:"timestamp"`
+}
+
+type UserMarksResponse struct {
+	Marks []string `json:"marks"`
+}
+
+type UserNamesResponse struct {
+	Names map[string]string `json:"names"`
+}
+
+type UserHistoryResponse struct {
+	History []UserHistoryEntry `json:"history"`
+}
+
+type UserHistoryEntry struct {
+	Address   string `json:"address"`
+	Timestamp int64  `json:"timestamp"`
+}
+
+type SetMarkRequest struct {
+	Address string `json:"address" binding:"required"`
+	Marked  bool   `json:"marked"`
+}
+
+type SetNameRequest struct {
+	Address string `json:"address" binding:"required"`
+	Name    string `json:"name"`
+}

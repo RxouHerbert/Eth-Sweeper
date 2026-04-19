@@ -18,9 +18,10 @@ type Handler struct {
 	gas       *service.GasService
 	approvals *service.ApprovalsService
 	decode    *service.DecodeService
+	risk      *service.RiskService
 }
 
-func NewHandler(etherscan *service.EtherscanClient, graph *service.GraphService, ens *service.ENSService, csv *service.CSVService, gas *service.GasService, approvals *service.ApprovalsService, decode *service.DecodeService) *Handler {
+func NewHandler(etherscan *service.EtherscanClient, graph *service.GraphService, ens *service.ENSService, csv *service.CSVService, gas *service.GasService, approvals *service.ApprovalsService, decode *service.DecodeService, risk *service.RiskService) *Handler {
 	return &Handler{
 		etherscan: etherscan,
 		graph:     graph,
@@ -29,6 +30,7 @@ func NewHandler(etherscan *service.EtherscanClient, graph *service.GraphService,
 		gas:       gas,
 		approvals: approvals,
 		decode:    decode,
+		risk:      risk,
 	}
 }
 
@@ -194,12 +196,25 @@ func (h *Handler) GetTokenApprovals(c *gin.Context) {
 
 // POST /api/risk-score — 地址風險評分
 func (h *Handler) GetRiskScore(c *gin.Context) {
-	// TODO: 接收 address，根據以下因素計算風險分數：
-	// - 是否與已知混幣器互動（Tornado Cash 等）
-	// - 交易頻率異常
-	// - 是否與被標記的詐騙地址互動
-	// - 帳戶年齡
-	c.JSON(http.StatusNotImplemented, gin.H{"error": "Not implemented yet"})
+	var req model.RiskRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid request: " + err.Error()})
+		return
+	}
+
+	req.Address = strings.ToLower(strings.TrimSpace(req.Address))
+	if !isValidEthAddress(req.Address) {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid Ethereum address"})
+		return
+	}
+
+	resp, err := h.risk.Evaluate(req.Address)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to evaluate risk score: " + err.Error()})
+		return
+	}
+
+	c.JSON(http.StatusOK, resp)
 }
 
 // POST /api/contract-decode — 合約互動解碼

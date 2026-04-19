@@ -114,6 +114,20 @@ var knownAddresses = map[string]AddressLabel{
 
 	// zkSync Era Bridge
 	"0x32400084d98056463ffb6765a0ad14ef1ad25f45": {Tag: "bridge", Name: "zkSync Bridge"},
+
+	// ===== Mixers =====
+
+	// Tornado Cash
+	"0x12d66f87a04a9e220743712ce6d9bb1b5616b8fc": {Tag: "mixer", Name: "Tornado Cash 0.1 ETH"},
+	"0x47ce0c6ed5b0ce3d3a51fdb1c52dc66a7c3c2936": {Tag: "mixer", Name: "Tornado Cash 1 ETH"},
+	"0x910cbd523d972eb0a6f4cae4618ad62622b39dbf": {Tag: "mixer", Name: "Tornado Cash 10 ETH"},
+	"0xa160cdab225685da1d56aa342ad8841c3b53f291": {Tag: "mixer", Name: "Tornado Cash 100 ETH"},
+	"0xd90e2f925da726b50c4ed8d0fb90ad053324f31b": {Tag: "mixer", Name: "Tornado Cash Router"},
+
+	// ===== Known Scam =====
+
+	"0x00000000a991c429ee2ec6df19d40fe0c80088b8": {Tag: "scam", Name: "Known Phishing"},
+	"0x0000000000a991c429ee2ec6df19d40fe0c80088": {Tag: "scam", Name: "Known Phishing"},
 }
 
 func LookupAddress(address string) *AddressLabel {

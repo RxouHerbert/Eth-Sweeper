@@ -265,6 +265,25 @@ type DecodeResponse struct {
 	Function  *DecodedFunction `json:"function"`
 }
 
+// Risk Score types
+
+type RiskRequest struct {
+	Address string `json:"address" binding:"required"`
+}
+
+type RiskFactor struct {
+	Name   string `json:"name"`
+	Score  int    `json:"score"`
+	Detail string `json:"detail"`
+}
+
+type RiskScoreResponse struct {
+	Address string       `json:"address"`
+	Score   int          `json:"score"`
+	Level   string       `json:"level"`
+	Factors []RiskFactor `json:"factors"`
+}
+
 // ENS types
 
 type ENSRequest struct {

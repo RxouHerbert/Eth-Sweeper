@@ -87,3 +87,8 @@ export interface UserHistoryEntry {
 export interface UserHistoryResponse {
   history: UserHistoryEntry[];
 }
+
+export interface ENSResponse {
+  address: string;
+  name: string;
+}

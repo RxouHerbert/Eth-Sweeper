@@ -8,6 +8,7 @@ import type {
   UserMarksResponse,
   UserNamesResponse,
   UserHistoryResponse,
+  ENSResponse,
 } from '../types';
 
 const BASE_URL = '/api';
@@ -138,8 +139,8 @@ export async function deleteAllUserMarks(): Promise<void> {
 
 // TODO: 待實作的 API
 
-export async function resolveENS(name: string): Promise<{ address: string }> {
-  return post('/resolve-ens', { name });
+export async function resolveENS(name: string): Promise<ENSResponse> {
+  return post<ENSResponse>('/resolve-ens', { name });
 }
 
 export async function exportCSV(address: string): Promise<Blob> {

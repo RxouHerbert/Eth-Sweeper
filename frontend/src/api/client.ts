@@ -10,6 +10,9 @@ import type {
   UserHistoryResponse,
   ENSResponse,
   GasAnalyticsResponse,
+  TokenApprovalsResponse,
+  DecodeResponse,
+  RiskScoreResponse,
 } from '../types';
 
 const BASE_URL = '/api';
@@ -165,14 +168,14 @@ export async function getGasAnalytics(address: string): Promise<GasAnalyticsResp
   return post<GasAnalyticsResponse>('/gas-analytics', { address });
 }
 
-export async function getTokenApprovals(address: string): Promise<unknown> {
-  return post('/token-approvals', { address });
+export async function getTokenApprovals(address: string): Promise<TokenApprovalsResponse> {
+  return post<TokenApprovalsResponse>('/token-approvals', { address });
 }
 
-export async function getRiskScore(address: string): Promise<unknown> {
-  return post('/risk-score', { address });
+export async function getRiskScore(address: string): Promise<RiskScoreResponse> {
+  return post<RiskScoreResponse>('/risk-score', { address });
 }
 
-export async function decodeContract(txHash: string): Promise<unknown> {
-  return post('/contract-decode', { tx_hash: txHash });
+export async function decodeContract(txHash: string): Promise<DecodeResponse> {
+  return post<DecodeResponse>('/contract-decode', { tx_hash: txHash });
 }

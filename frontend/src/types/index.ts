@@ -109,3 +109,50 @@ export interface GasAnalyticsResponse {
   max_gas_spent: string;
   monthly: GasMonthly[];
 }
+
+// Token approval types
+export interface TokenApproval {
+  token: string;
+  token_name: string;
+  token_symbol: string;
+  spender: string;
+  spender_name: string;
+  allowance: string;
+  is_unlimited: boolean;
+  tx_hash: string;
+  timestamp: string;
+}
+
+export interface TokenApprovalsResponse {
+  approvals: TokenApproval[];
+  total_count: number;
+  unlimited_count: number;
+}
+
+// Contract decode types
+export interface DecodedFunction {
+  selector: string;
+  signature: string;
+  name: string;
+}
+
+export interface DecodeResponse {
+  tx_hash: string;
+  to: string;
+  input_data: string;
+  function: DecodedFunction | null;
+}
+
+// Risk score types
+export interface RiskFactor {
+  name: string;
+  score: number;
+  detail: string;
+}
+
+export interface RiskScoreResponse {
+  address: string;
+  score: number;
+  level: string;
+  factors: RiskFactor[];
+}

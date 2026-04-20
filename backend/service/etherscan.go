@@ -18,6 +18,7 @@ import (
 type EtherscanClient struct {
 	apiKey     string
 	baseURL    string
+	chainID    string
 	httpClient *http.Client
 	cache      sync.Map
 	rateMu     sync.Mutex
@@ -33,6 +34,23 @@ func NewEtherscanClient() *EtherscanClient {
 	return &EtherscanClient{
 		apiKey:  apiKey,
 		baseURL: "https://api.etherscan.io/v2/api",
+		chainID: "1",
+		httpClient: &http.Client{
+			Timeout: 30 * time.Second,
+		},
+	}
+}
+
+func NewEtherscanClientForChain(chainID string) *EtherscanClient {
+	apiKey := os.Getenv("ETHERSCAN_API_KEY")
+	if apiKey == "" {
+		panic("ETHERSCAN_API_KEY environment variable is required")
+	}
+
+	return &EtherscanClient{
+		apiKey:  apiKey,
+		baseURL: "https://api.etherscan.io/v2/api",
+		chainID: chainID,
 		httpClient: &http.Client{
 			Timeout: 30 * time.Second,
 		},
@@ -224,7 +242,7 @@ func (c *EtherscanClient) callAPI(params map[string]string) (*model.EtherscanRes
 		}
 
 		q := req.URL.Query()
-		q.Set("chainid", "1")
+		q.Set("chainid", c.chainID)
 		q.Set("apikey", c.apiKey)
 		for k, v := range params {
 			q.Set(k, v)
@@ -473,4 +491,38 @@ func unixToISO(timestamp string) string {
 		return timestamp
 	}
 	return time.Unix(ts, 0).UTC().Format(time.RFC3339)
+}
+
+type ClientFactory struct {
+	clients sync.Map // chainID -> *EtherscanClient
+}
+
+func NewClientFactory() *ClientFactory {
+	return &ClientFactory{}
+}
+
+func (f *ClientFactory) GetClient(chainName string) (*EtherscanClient, error) {
+	chain, err := GetChainInfo(chainName)
+	if err != nil {
+		return nil, err
+	}
+
+	if client, ok := f.clients.Load(chain.ChainID); ok {
+		return client.(*EtherscanClient), nil
+	}
+
+	client := NewEtherscanClientForChain(chain.ChainID)
+	actual, _ := f.clients.LoadOrStore(chain.ChainID, client)
+	return actual.(*EtherscanClient), nil
+}
+
+func (f *ClientFactory) GetClientOrDefault(chainName string) *EtherscanClient {
+	if chainName == "" {
+		chainName = "ethereum"
+	}
+	client, err := f.GetClient(chainName)
+	if err != nil {
+		client, _ = f.GetClient("ethereum")
+	}
+	return client
 }

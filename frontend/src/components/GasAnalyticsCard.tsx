@@ -12,9 +12,10 @@ import type { GasAnalyticsResponse } from '../types';
 
 interface GasAnalyticsCardProps {
   address: string;
+  chain?: string;
 }
 
-export default function GasAnalyticsCard({ address }: GasAnalyticsCardProps) {
+export default function GasAnalyticsCard({ address, chain }: GasAnalyticsCardProps) {
   const [data, setData] = useState<GasAnalyticsResponse | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -26,11 +27,11 @@ export default function GasAnalyticsCard({ address }: GasAnalyticsCardProps) {
     setError(null);
     setData(null);
 
-    getGasAnalytics(address)
+    getGasAnalytics(address, chain)
       .then(setData)
       .catch((err: Error) => setError(err.message))
       .finally(() => setLoading(false));
-  }, [address]);
+  }, [address, chain]);
 
   if (loading) {
     return (

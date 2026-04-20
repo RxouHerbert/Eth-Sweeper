@@ -4,6 +4,7 @@ import type { RiskScoreResponse } from '../types';
 
 interface RiskScoreCardProps {
   address: string;
+  chain?: string;
 }
 
 function getLevelConfig(level: string): { label: string; color: string; bgColor: string; barColor: string } {
@@ -21,7 +22,7 @@ function getLevelConfig(level: string): { label: string; color: string; bgColor:
   }
 }
 
-export default function RiskScoreCard({ address }: RiskScoreCardProps) {
+export default function RiskScoreCard({ address, chain }: RiskScoreCardProps) {
   const [data, setData] = useState<RiskScoreResponse | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -32,11 +33,11 @@ export default function RiskScoreCard({ address }: RiskScoreCardProps) {
     setError(null);
     setData(null);
 
-    getRiskScore(address)
+    getRiskScore(address, chain)
       .then((resp) => setData(resp))
       .catch((err) => setError(err instanceof Error ? err.message : 'Failed to load risk score'))
       .finally(() => setLoading(false));
-  }, [address]);
+  }, [address, chain]);
 
   if (loading) {
     return (

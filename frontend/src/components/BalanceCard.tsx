@@ -4,9 +4,10 @@ import type { BalanceResponse } from '../types';
 
 interface BalanceCardProps {
   address: string;
+  chain?: string;
 }
 
-export default function BalanceCard({ address }: BalanceCardProps) {
+export default function BalanceCard({ address, chain }: BalanceCardProps) {
   const [balance, setBalance] = useState<BalanceResponse | null>(null);
   const [loading, setLoading] = useState(false);
   const [showAllTokens, setShowAllTokens] = useState(false);
@@ -16,7 +17,7 @@ export default function BalanceCard({ address }: BalanceCardProps) {
     let cancelled = false;
     setLoading(true);
     setBalance(null);
-    getBalance(address)
+    getBalance(address, chain)
       .then((data) => {
         if (!cancelled) setBalance(data);
       })
@@ -27,7 +28,7 @@ export default function BalanceCard({ address }: BalanceCardProps) {
     return () => {
       cancelled = true;
     };
-  }, [address]);
+  }, [address, chain]);
 
   if (loading) {
     return (

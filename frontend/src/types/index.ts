@@ -11,6 +11,7 @@ export interface Transaction {
 
 export interface ScanRequest {
   address: string;
+  chain?: string;
   page_size?: number;
   page_key?: string;
 }
@@ -23,6 +24,7 @@ export interface ScanResponse {
 
 export interface GraphRequest {
   address: string;
+  chain?: string;
 }
 
 export interface GraphNode {
@@ -155,4 +157,17 @@ export interface RiskScoreResponse {
   score: number;
   level: string;
   factors: RiskFactor[];
+}
+
+// Chain types
+export interface ChainInfo {
+  name: string;
+  chain_id: string;
+  display_name: string;
+  native_token: string;
+  explorer_url: string;
+}
+
+export interface ChainsResponse {
+  chains: ChainInfo[];
 }

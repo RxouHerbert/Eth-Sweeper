@@ -4,6 +4,7 @@ import type { TokenApprovalsResponse } from '../types';
 
 interface TokenApprovalsCardProps {
   address: string;
+  chain?: string;
 }
 
 function truncateAddress(addr: string): string {
@@ -24,7 +25,7 @@ function formatTimestamp(ts: string): string {
   }
 }
 
-export default function TokenApprovalsCard({ address }: TokenApprovalsCardProps) {
+export default function TokenApprovalsCard({ address, chain }: TokenApprovalsCardProps) {
   const [data, setData] = useState<TokenApprovalsResponse | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -35,11 +36,11 @@ export default function TokenApprovalsCard({ address }: TokenApprovalsCardProps)
     setError(null);
     setData(null);
 
-    getTokenApprovals(address)
+    getTokenApprovals(address, chain)
       .then((resp) => setData(resp))
       .catch((err) => setError(err instanceof Error ? err.message : 'Failed to load approvals'))
       .finally(() => setLoading(false));
-  }, [address]);
+  }, [address, chain]);
 
   if (loading) {
     return (

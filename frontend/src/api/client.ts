@@ -13,6 +13,7 @@ import type {
   TokenApprovalsResponse,
   DecodeResponse,
   RiskScoreResponse,
+  ChainsResponse,
 } from '../types';
 
 const BASE_URL = '/api';
@@ -93,8 +94,12 @@ export async function getGraph(req: GraphRequest): Promise<GraphResponse> {
   return post<GraphResponse>('/graph', req);
 }
 
-export async function getBalance(address: string): Promise<BalanceResponse> {
-  return post<BalanceResponse>('/balance', { address });
+export async function getBalance(address: string, chain?: string): Promise<BalanceResponse> {
+  return post<BalanceResponse>('/balance', { address, chain });
+}
+
+export async function getChains(): Promise<ChainsResponse> {
+  return get<ChainsResponse>('/chains');
 }
 
 // Auth API
@@ -147,11 +152,10 @@ export async function resolveENS(name: string): Promise<ENSResponse> {
   return post<ENSResponse>('/resolve-ens', { name });
 }
 
-export async function exportCSV(address: string, category?: string): Promise<Blob> {
-  const body: { address: string; category?: string } = { address };
-  if (category) {
-    body.category = category;
-  }
+export async function exportCSV(address: string, category?: string, chain?: string): Promise<Blob> {
+  const body: { address: string; category?: string; chain?: string } = { address };
+  if (category) body.category = category;
+  if (chain) body.chain = chain;
   const res = await fetch(`${BASE_URL}/export`, {
     method: 'POST',
     headers: headers(),
@@ -164,16 +168,16 @@ export async function exportCSV(address: string, category?: string): Promise<Blo
   return res.blob();
 }
 
-export async function getGasAnalytics(address: string): Promise<GasAnalyticsResponse> {
-  return post<GasAnalyticsResponse>('/gas-analytics', { address });
+export async function getGasAnalytics(address: string, chain?: string): Promise<GasAnalyticsResponse> {
+  return post<GasAnalyticsResponse>('/gas-analytics', { address, chain });
 }
 
-export async function getTokenApprovals(address: string): Promise<TokenApprovalsResponse> {
-  return post<TokenApprovalsResponse>('/token-approvals', { address });
+export async function getTokenApprovals(address: string, chain?: string): Promise<TokenApprovalsResponse> {
+  return post<TokenApprovalsResponse>('/token-approvals', { address, chain });
 }
 
-export async function getRiskScore(address: string): Promise<RiskScoreResponse> {
-  return post<RiskScoreResponse>('/risk-score', { address });
+export async function getRiskScore(address: string, chain?: string): Promise<RiskScoreResponse> {
+  return post<RiskScoreResponse>('/risk-score', { address, chain });
 }
 
 export async function decodeContract(txHash: string): Promise<DecodeResponse> {

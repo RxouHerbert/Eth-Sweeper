@@ -11,6 +11,7 @@ import SankeyChart from './components/SankeyChart';
 import GasAnalyticsCard from './components/GasAnalyticsCard';
 import TokenApprovalsCard from './components/TokenApprovalsCard';
 import RiskScoreCard from './components/RiskScoreCard';
+import ChainSelector from './components/ChainSelector';
 import AuthModal from './components/AuthModal';
 import { useAuth } from './contexts/AuthContext';
 import {
@@ -57,6 +58,7 @@ function App() {
   const [contextMenu, setContextMenu] = useState<ContextMenuState | null>(null);
   const [filterAddress, setFilterAddress] = useState<string | undefined>();
   const [showAuthModal, setShowAuthModal] = useState(false);
+  const [selectedChain, setSelectedChain] = useState('ethereum');
 
   const scanFromUrl = useCallback((url?: string) => {
     const params = new URLSearchParams(url || window.location.search);
@@ -184,10 +186,10 @@ function App() {
       }
 
       try {
-        const scanResult = await scanAddress({ address, page_size: 1000 });
+        const scanResult = await scanAddress({ address, chain: selectedChain, page_size: 1000 });
         setTransactions(scanResult.transactions);
 
-        const graphResult = await getGraph({ address });
+        const graphResult = await getGraph({ address, chain: selectedChain });
         setGraphData(graphResult);
       } catch (err) {
         setError(err instanceof Error ? err.message : 'Unknown error');
@@ -195,7 +197,7 @@ function App() {
         setLoading(false);
       }
     },
-    [saveHistory],
+    [saveHistory, selectedChain],
   );
 
   const handleScan = useCallback(
@@ -215,7 +217,7 @@ function App() {
   const handleExportCSV = useCallback(async () => {
     if (!currentAddress) return;
     try {
-      const blob = await exportCSV(currentAddress);
+      const blob = await exportCSV(currentAddress, undefined, selectedChain);
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
@@ -227,7 +229,15 @@ function App() {
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to export CSV');
     }
-  }, [currentAddress]);
+  }, [currentAddress, selectedChain]);
+
+  const explorerUrls: Record<string, string> = {
+    ethereum: 'https://etherscan.io',
+    polygon: 'https://polygonscan.com',
+    arbitrum: 'https://arbiscan.io',
+    optimism: 'https://optimistic.etherscan.io',
+    base: 'https://basescan.org',
+  };
 
   const hasResults = !loading && (transactions.length > 0 || graphData);
 
@@ -250,6 +260,11 @@ function App() {
               <h1 className="text-3xl font-bold text-white tracking-tight">ETH Sweeper</h1>
             </div>
             <p className="text-gray-400">掃描任意 Ethereum 錢包地址，查看交易紀錄與地址關係圖</p>
+
+            {/* Chain selector */}
+            <div className="flex items-center justify-center gap-3">
+              <ChainSelector selected={selectedChain} onChange={setSelectedChain} />
+            </div>
 
             {/* Auth bar */}
             <div className="flex justify-center gap-2 text-sm">
@@ -281,12 +296,12 @@ function App() {
                 <span>目前查看：</span>
                 <span className="font-mono text-indigo-400">{currentAddress}</span>
                 <a
-                  href={`https://etherscan.io/address/${currentAddress}`}
+                  href={`${explorerUrls[selectedChain] || 'https://etherscan.io'}/address/${currentAddress}`}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="text-gray-500 hover:text-white transition-colors"
                 >
-                  Etherscan ↗
+                  Explorer ↗
                 </a>
               </div>
               {transactions.length > 0 && (
@@ -312,14 +327,14 @@ function App() {
           {/* Balance + Charts */}
           {currentAddress && !loading && hasResults && (
             <>
-              <BalanceCard address={currentAddress} />
+              <BalanceCard address={currentAddress} chain={selectedChain} />
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
                 <TransactionTimeline transactions={transactions} centerAddress={currentAddress} />
                 <SankeyChart transactions={transactions} centerAddress={currentAddress} />
               </div>
-              <GasAnalyticsCard address={currentAddress} />
-              <TokenApprovalsCard address={currentAddress} />
-              <RiskScoreCard address={currentAddress} />
+              <GasAnalyticsCard address={currentAddress} chain={selectedChain} />
+              <TokenApprovalsCard address={currentAddress} chain={selectedChain} />
+              <RiskScoreCard address={currentAddress} chain={selectedChain} />
             </>
           )}
 

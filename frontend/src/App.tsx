@@ -10,6 +10,7 @@ import TransactionTimeline from './components/TransactionTimeline';
 import SankeyChart from './components/SankeyChart';
 import GasAnalyticsCard from './components/GasAnalyticsCard';
 import TokenApprovalsCard from './components/TokenApprovalsCard';
+import RiskScoreCard from './components/RiskScoreCard';
 import AuthModal from './components/AuthModal';
 import { useAuth } from './contexts/AuthContext';
 import {
@@ -318,6 +319,7 @@ function App() {
               </div>
               <GasAnalyticsCard address={currentAddress} />
               <TokenApprovalsCard address={currentAddress} />
+              <RiskScoreCard address={currentAddress} />
             </>
           )}
 

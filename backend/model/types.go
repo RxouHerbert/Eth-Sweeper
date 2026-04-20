@@ -15,6 +15,7 @@ type Transaction struct {
 
 type ScanRequest struct {
 	Address  string `json:"address" binding:"required"`
+	Chain    string `json:"chain"`
 	PageSize int    `json:"page_size"`
 	PageKey  string `json:"page_key"`
 }
@@ -27,6 +28,7 @@ type ScanResponse struct {
 
 type GraphRequest struct {
 	Address string `json:"address" binding:"required"`
+	Chain   string `json:"chain"`
 }
 
 type GraphNode struct {
@@ -53,6 +55,7 @@ type GraphResponse struct {
 
 type BalanceRequest struct {
 	Address string `json:"address" binding:"required"`
+	Chain   string `json:"chain"`
 }
 
 type TokenBalance struct {
@@ -203,6 +206,7 @@ type SetNameRequest struct {
 
 type GasRequest struct {
 	Address string `json:"address" binding:"required"`
+	Chain   string `json:"chain"`
 }
 
 type GasMonthly struct {
@@ -226,6 +230,7 @@ type GasAnalyticsResponse struct {
 
 type ApprovalRequest struct {
 	Address string `json:"address" binding:"required"`
+	Chain   string `json:"chain"`
 }
 
 type TokenApproval struct {
@@ -269,6 +274,7 @@ type DecodeResponse struct {
 
 type RiskRequest struct {
 	Address string `json:"address" binding:"required"`
+	Chain   string `json:"chain"`
 }
 
 type RiskFactor struct {
@@ -293,4 +299,18 @@ type ENSRequest struct {
 type ENSResponse struct {
 	Address string `json:"address"`
 	Name    string `json:"name"`
+}
+
+// Chain types
+
+type ChainsResponse struct {
+	Chains []ChainInfoResponse `json:"chains"`
+}
+
+type ChainInfoResponse struct {
+	Name        string `json:"name"`
+	ChainID     string `json:"chain_id"`
+	DisplayName string `json:"display_name"`
+	NativeToken string `json:"native_token"`
+	ExplorerURL string `json:"explorer_url"`
 }

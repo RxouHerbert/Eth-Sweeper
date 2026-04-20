@@ -11,26 +11,26 @@ import (
 )
 
 type Handler struct {
-	etherscan *service.EtherscanClient
-	graph     *service.GraphService
-	ens       *service.ENSService
-	csv       *service.CSVService
-	gas       *service.GasService
-	approvals *service.ApprovalsService
-	decode    *service.DecodeService
-	risk      *service.RiskService
+	clientFactory *service.ClientFactory
+	graph         *service.GraphService
+	ens           *service.ENSService
+	csv           *service.CSVService
+	gas           *service.GasService
+	approvals     *service.ApprovalsService
+	decode        *service.DecodeService
+	risk          *service.RiskService
 }
 
-func NewHandler(etherscan *service.EtherscanClient, graph *service.GraphService, ens *service.ENSService, csv *service.CSVService, gas *service.GasService, approvals *service.ApprovalsService, decode *service.DecodeService, risk *service.RiskService) *Handler {
+func NewHandler(clientFactory *service.ClientFactory, graph *service.GraphService, ens *service.ENSService, csv *service.CSVService, gas *service.GasService, approvals *service.ApprovalsService, decode *service.DecodeService, risk *service.RiskService) *Handler {
 	return &Handler{
-		etherscan: etherscan,
-		graph:     graph,
-		ens:       ens,
-		csv:       csv,
-		gas:       gas,
-		approvals: approvals,
-		decode:    decode,
-		risk:      risk,
+		clientFactory: clientFactory,
+		graph:         graph,
+		ens:           ens,
+		csv:           csv,
+		gas:           gas,
+		approvals:     approvals,
+		decode:        decode,
+		risk:          risk,
 	}
 }
 
@@ -47,7 +47,8 @@ func (h *Handler) ScanAddress(c *gin.Context) {
 		return
 	}
 
-	resp, err := h.etherscan.GetTransactions(req.Address, req.PageKey, req.PageSize)
+	client := h.clientFactory.GetClientOrDefault(req.Chain)
+	resp, err := client.GetTransactions(req.Address, req.PageKey, req.PageSize)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to fetch transactions: " + err.Error()})
 		return
@@ -69,7 +70,9 @@ func (h *Handler) GetGraph(c *gin.Context) {
 		return
 	}
 
-	resp, err := h.graph.BuildGraph(req.Address)
+	client := h.clientFactory.GetClientOrDefault(req.Chain)
+	graphService := service.NewGraphService(client)
+	resp, err := graphService.BuildGraph(req.Address)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to build graph: " + err.Error()})
 		return
@@ -91,7 +94,8 @@ func (h *Handler) GetBalance(c *gin.Context) {
 		return
 	}
 
-	resp, err := h.etherscan.GetBalance(req.Address)
+	client := h.clientFactory.GetClientOrDefault(req.Chain)
+	resp, err := client.GetBalance(req.Address)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to fetch balance: " + err.Error()})
 		return
@@ -125,6 +129,7 @@ func (h *Handler) ExportCSV(c *gin.Context) {
 	var req struct {
 		Address  string `json:"address" binding:"required"`
 		Category string `json:"category"`
+		Chain    string `json:"chain"`
 	}
 	if err := c.ShouldBindJSON(&req); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid request: " + err.Error()})
@@ -137,7 +142,9 @@ func (h *Handler) ExportCSV(c *gin.Context) {
 		return
 	}
 
-	data, err := h.csv.Export(req.Address, req.Category)
+	client := h.clientFactory.GetClientOrDefault(req.Chain)
+	csvService := service.NewCSVService(client)
+	data, err := csvService.Export(req.Address, req.Category)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to export CSV: " + err.Error()})
 		return
@@ -162,7 +169,9 @@ func (h *Handler) GetGasAnalytics(c *gin.Context) {
 		return
 	}
 
-	resp, err := h.gas.Analyze(req.Address)
+	client := h.clientFactory.GetClientOrDefault(req.Chain)
+	gasService := service.NewGasService(client)
+	resp, err := gasService.Analyze(req.Address)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to analyze gas: " + err.Error()})
 		return
@@ -185,7 +194,9 @@ func (h *Handler) GetTokenApprovals(c *gin.Context) {
 		return
 	}
 
-	resp, err := h.approvals.GetApprovals(req.Address)
+	client := h.clientFactory.GetClientOrDefault(req.Chain)
+	approvalsService := service.NewApprovalsService(client)
+	resp, err := approvalsService.GetApprovals(req.Address)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to fetch token approvals: " + err.Error()})
 		return
@@ -208,7 +219,9 @@ func (h *Handler) GetRiskScore(c *gin.Context) {
 		return
 	}
 
-	resp, err := h.risk.Evaluate(req.Address)
+	client := h.clientFactory.GetClientOrDefault(req.Chain)
+	riskService := service.NewRiskService(client)
+	resp, err := riskService.Evaluate(req.Address)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to evaluate risk score: " + err.Error()})
 		return
@@ -238,6 +251,22 @@ func (h *Handler) DecodeContract(c *gin.Context) {
 	}
 
 	c.JSON(http.StatusOK, resp)
+}
+
+// GET /api/chains — 取得支援的鏈列表
+func (h *Handler) GetChains(c *gin.Context) {
+	chains := service.GetSupportedChains()
+	resp := make([]model.ChainInfoResponse, len(chains))
+	for i, ch := range chains {
+		resp[i] = model.ChainInfoResponse{
+			Name:        ch.Name,
+			ChainID:     ch.ChainID,
+			DisplayName: ch.DisplayName,
+			NativeToken: ch.NativeToken,
+			ExplorerURL: ch.ExplorerURL,
+		}
+	}
+	c.JSON(http.StatusOK, model.ChainsResponse{Chains: resp})
 }
 
 func isValidEthAddress(addr string) bool {

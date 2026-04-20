@@ -6,6 +6,7 @@ import (
 	"eth-sweeper/middleware"
 	"eth-sweeper/service"
 	"log"
+	"net/http"
 
 	"github.com/gin-contrib/cors"
 	"github.com/gin-gonic/gin"
@@ -23,6 +24,7 @@ func main() {
 	defer db.Disconnect()
 
 	etherscanClient := service.NewEtherscanClient()
+	clientFactory := service.NewClientFactory()
 	graphService := service.NewGraphService(etherscanClient)
 	authService := service.NewAuthService()
 	userService := service.NewUserService()
@@ -34,7 +36,7 @@ func main() {
 	decodeService := service.NewDecodeService(etherscanClient)
 	riskService := service.NewRiskService(etherscanClient)
 
-	h := handler.NewHandler(etherscanClient, graphService, ensService, csvService, gasService, approvalsService, decodeService, riskService)
+	h := handler.NewHandler(clientFactory, graphService, ensService, csvService, gasService, approvalsService, decodeService, riskService)
 	ah := handler.NewAuthHandler(authService)
 	uh := handler.NewUserHandler(userService)
 
@@ -49,6 +51,14 @@ func main() {
 
 	api := r.Group("/api")
 	{
+		// Health check
+		api.GET("/health", func(c *gin.Context) {
+			c.JSON(http.StatusOK, gin.H{"status": "ok"})
+		})
+
+		// Chain info
+		api.GET("/chains", h.GetChains)
+
 		// Public routes
 		api.POST("/scan", h.ScanAddress)
 		api.POST("/graph", h.GetGraph)
@@ -71,7 +81,6 @@ func main() {
 			user.POST("/history", uh.AddHistory)
 		}
 
-		// TODO: 待實作的 API
 		api.POST("/resolve-ens", h.ResolveENS)
 		api.POST("/export", h.ExportCSV)
 		api.POST("/gas-analytics", h.GetGasAnalytics)

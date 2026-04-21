@@ -4,6 +4,7 @@ import (
 	"eth-sweeper/model"
 	"eth-sweeper/service"
 	"net/http"
+	"strings"
 
 	"github.com/gin-gonic/gin"
 )
@@ -16,30 +17,30 @@ func NewAuthHandler(auth *service.AuthService) *AuthHandler {
 	return &AuthHandler{auth: auth}
 }
 
-func (h *AuthHandler) Register(c *gin.Context) {
-	var req model.RegisterRequest
-	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid request: " + err.Error()})
+func (h *AuthHandler) GetNonce(c *gin.Context) {
+	address := strings.TrimSpace(c.Query("address"))
+	if address == "" || len(address) != 42 || !strings.HasPrefix(address, "0x") {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid Ethereum address"})
 		return
 	}
 
-	resp, err := h.auth.Register(req.Email, req.Password)
+	nonce, err := h.auth.GetOrCreateNonce(address)
 	if err != nil {
-		c.JSON(http.StatusConflict, gin.H{"error": err.Error()})
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}
 
-	c.JSON(http.StatusCreated, resp)
+	c.JSON(http.StatusOK, model.NonceResponse{Nonce: nonce})
 }
 
-func (h *AuthHandler) Login(c *gin.Context) {
-	var req model.LoginRequest
+func (h *AuthHandler) Verify(c *gin.Context) {
+	var req model.VerifyRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid request: " + err.Error()})
 		return
 	}
 
-	resp, err := h.auth.Login(req.Email, req.Password)
+	resp, err := h.auth.VerifySignature(req.Address, req.Signature)
 	if err != nil {
 		c.JSON(http.StatusUnauthorized, gin.H{"error": err.Error()})
 		return
@@ -49,13 +50,13 @@ func (h *AuthHandler) Login(c *gin.Context) {
 }
 
 func (h *AuthHandler) Me(c *gin.Context) {
-	userID := c.GetString("user_id")
-	if userID == "" {
+	walletAddress := c.GetString("wallet_address")
+	if walletAddress == "" {
 		c.JSON(http.StatusUnauthorized, gin.H{"error": "Not authenticated"})
 		return
 	}
 
-	user, err := h.auth.GetUserByID(userID)
+	user, err := h.auth.GetUserByWallet(walletAddress)
 	if err != nil {
 		c.JSON(http.StatusNotFound, gin.H{"error": err.Error()})
 		return

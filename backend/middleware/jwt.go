@@ -24,14 +24,14 @@ func JWTAuth(authService *service.AuthService) gin.HandlerFunc {
 			return
 		}
 
-		userID, err := authService.ValidateToken(parts[1])
+		walletAddress, err := authService.ValidateToken(parts[1])
 		if err != nil {
 			c.JSON(http.StatusUnauthorized, gin.H{"error": "Invalid or expired token"})
 			c.Abort()
 			return
 		}
 
-		c.Set("user_id", userID)
+		c.Set("wallet_address", walletAddress)
 		c.Next()
 	}
 }

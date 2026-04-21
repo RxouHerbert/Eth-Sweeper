@@ -74,8 +74,8 @@ func main() {
 		api.POST("/balance", h.GetBalance)
 
 		// Auth routes
-		api.POST("/auth/register", ah.Register)
-		api.POST("/auth/login", ah.Login)
+		api.GET("/auth/nonce", ah.GetNonce)
+		api.POST("/auth/verify", ah.Verify)
 		api.GET("/auth/me", middleware.JWTAuth(authService), ah.Me)
 
 		// User data routes (require auth)

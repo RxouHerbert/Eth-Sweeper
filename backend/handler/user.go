@@ -17,7 +17,7 @@ func NewUserHandler(userService *service.UserService) *UserHandler {
 }
 
 func (h *UserHandler) GetMarks(c *gin.Context) {
-	userID := c.GetString("user_id")
+	userID := c.GetString("wallet_address")
 
 	marks, err := h.userService.GetMarks(userID)
 	if err != nil {
@@ -29,7 +29,7 @@ func (h *UserHandler) GetMarks(c *gin.Context) {
 }
 
 func (h *UserHandler) SetMark(c *gin.Context) {
-	userID := c.GetString("user_id")
+	userID := c.GetString("wallet_address")
 
 	var req model.SetMarkRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
@@ -46,7 +46,7 @@ func (h *UserHandler) SetMark(c *gin.Context) {
 }
 
 func (h *UserHandler) GetNames(c *gin.Context) {
-	userID := c.GetString("user_id")
+	userID := c.GetString("wallet_address")
 
 	names, err := h.userService.GetNames(userID)
 	if err != nil {
@@ -58,7 +58,7 @@ func (h *UserHandler) GetNames(c *gin.Context) {
 }
 
 func (h *UserHandler) SetName(c *gin.Context) {
-	userID := c.GetString("user_id")
+	userID := c.GetString("wallet_address")
 
 	var req model.SetNameRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
@@ -75,7 +75,7 @@ func (h *UserHandler) SetName(c *gin.Context) {
 }
 
 func (h *UserHandler) GetHistory(c *gin.Context) {
-	userID := c.GetString("user_id")
+	userID := c.GetString("wallet_address")
 
 	history, err := h.userService.GetHistory(userID)
 	if err != nil {
@@ -87,7 +87,7 @@ func (h *UserHandler) GetHistory(c *gin.Context) {
 }
 
 func (h *UserHandler) AddHistory(c *gin.Context) {
-	userID := c.GetString("user_id")
+	userID := c.GetString("wallet_address")
 
 	var req struct {
 		Address string `json:"address" binding:"required"`
@@ -106,7 +106,7 @@ func (h *UserHandler) AddHistory(c *gin.Context) {
 }
 
 func (h *UserHandler) DeleteAllMarks(c *gin.Context) {
-	userID := c.GetString("user_id")
+	userID := c.GetString("wallet_address")
 
 	if err := h.userService.DeleteAllMarks(userID); err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to delete marks: " + err.Error()})

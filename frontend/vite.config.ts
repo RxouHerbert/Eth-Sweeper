@@ -14,6 +14,10 @@ export default defineConfig({
         changeOrigin: true,
         timeout: 300000,
       },
+      '/ws': {
+        target: 'http://localhost:8080',
+        ws: true,
+      },
     },
   },
 })

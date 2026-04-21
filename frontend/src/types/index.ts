@@ -171,3 +171,15 @@ export interface ChainInfo {
 export interface ChainsResponse {
   chains: ChainInfo[];
 }
+
+// WebSocket types
+export interface WSMessage {
+  type: string;
+  payload: unknown;
+}
+
+export interface WSTxUpdate {
+  address: string;
+  chain: string;
+  transactions: Transaction[];
+}

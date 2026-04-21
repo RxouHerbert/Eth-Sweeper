@@ -139,7 +139,7 @@ export default function GasAnalyticsCard({ address, chain }: GasAnalyticsCardPro
                   color: '#f3f4f6',
                 }}
                 labelStyle={{ color: '#9ca3af' }}
-                formatter={(value: number) => [`${value.toFixed(6)} ETH`, 'Gas 花費']}
+                formatter={(value) => [`${Number(value ?? 0).toFixed(6)} ETH`, 'Gas 花費']}
               />
               <Bar dataKey="gasSpent" fill="#6366f1" radius={[4, 4, 0, 0]} />
             </BarChart>

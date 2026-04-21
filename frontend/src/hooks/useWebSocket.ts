@@ -10,7 +10,7 @@ interface UseWebSocketOptions {
 
 export function useWebSocket({ address, chain, enabled, onNewTransactions }: UseWebSocketOptions) {
   const wsRef = useRef<WebSocket | null>(null);
-  const reconnectTimeoutRef = useRef<ReturnType<typeof setTimeout>>();
+  const reconnectTimeoutRef = useRef<ReturnType<typeof setTimeout>>(undefined);
   const [connected, setConnected] = useState(false);
   const onNewTxRef = useRef(onNewTransactions);
   onNewTxRef.current = onNewTransactions;

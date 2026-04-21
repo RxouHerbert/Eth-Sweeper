@@ -96,6 +96,7 @@ func main() {
 		api.POST("/token-approvals", h.GetTokenApprovals)
 		api.POST("/risk-score", h.GetRiskScore)
 		api.POST("/contract-decode", h.DecodeContract)
+		api.POST("/top-holders", h.GetTopHolders)
 	}
 
 	log.Println("Server starting on :8080")

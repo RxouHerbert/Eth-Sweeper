@@ -317,3 +317,24 @@ type ChainInfoResponse struct {
 	NativeToken string `json:"native_token"`
 	ExplorerURL string `json:"explorer_url"`
 }
+
+// Top Holders types
+
+type TopHoldersRequest struct {
+	TokenAddress string `json:"token_address" binding:"required"`
+	Chain        string `json:"chain"`
+}
+
+type HolderEntry struct {
+	Address string `json:"address"`
+	Balance string `json:"balance"`
+	Rank    int    `json:"rank"`
+}
+
+type TopHoldersResponse struct {
+	TokenAddress           string        `json:"token_address"`
+	TokenName              string        `json:"token_name"`
+	TokenSymbol            string        `json:"token_symbol"`
+	Holders                []HolderEntry `json:"holders"`
+	TotalTransfersAnalyzed int           `json:"total_transfers_analyzed"`
+}

@@ -269,6 +269,31 @@ func (h *Handler) GetChains(c *gin.Context) {
 	c.JSON(http.StatusOK, model.ChainsResponse{Chains: resp})
 }
 
+// POST /api/top-holders — 代幣大戶排行
+func (h *Handler) GetTopHolders(c *gin.Context) {
+	var req model.TopHoldersRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid request: " + err.Error()})
+		return
+	}
+
+	req.TokenAddress = strings.ToLower(strings.TrimSpace(req.TokenAddress))
+	if !isValidEthAddress(req.TokenAddress) {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid token contract address"})
+		return
+	}
+
+	client := h.clientFactory.GetClientOrDefault(req.Chain)
+	holdersService := service.NewHoldersService(client)
+	resp, err := holdersService.GetTopHolders(req.TokenAddress)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to fetch top holders: " + err.Error()})
+		return
+	}
+
+	c.JSON(http.StatusOK, resp)
+}
+
 func isValidEthAddress(addr string) bool {
 	if len(addr) != 42 {
 		return false

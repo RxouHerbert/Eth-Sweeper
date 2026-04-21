@@ -187,3 +187,18 @@ export interface WSTxUpdate {
   chain: string;
   transactions: Transaction[];
 }
+
+// Top Holders types
+export interface HolderEntry {
+  address: string;
+  balance: string;
+  rank: number;
+}
+
+export interface TopHoldersResponse {
+  token_address: string;
+  token_name: string;
+  token_symbol: string;
+  holders: HolderEntry[];
+  total_transfers_analyzed: number;
+}

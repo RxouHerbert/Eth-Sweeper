@@ -11,6 +11,7 @@ import SankeyChart from './components/SankeyChart';
 import GasAnalyticsCard from './components/GasAnalyticsCard';
 import TokenApprovalsCard from './components/TokenApprovalsCard';
 import RiskScoreCard from './components/RiskScoreCard';
+import TopHoldersCard from './components/TopHoldersCard';
 import LiveTransactions from './components/LiveTransactions';
 import ChainSelector from './components/ChainSelector';
 import AuthModal from './components/AuthModal';
@@ -344,6 +345,7 @@ function App() {
               <GasAnalyticsCard address={currentAddress} chain={selectedChain} />
               <TokenApprovalsCard address={currentAddress} chain={selectedChain} />
               <RiskScoreCard address={currentAddress} chain={selectedChain} />
+              <TopHoldersCard chain={selectedChain} onNavigate={handleScan} />
               <LiveTransactions address={currentAddress} chain={selectedChain} />
             </>
           )}

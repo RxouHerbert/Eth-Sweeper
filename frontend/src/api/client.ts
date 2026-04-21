@@ -16,6 +16,7 @@ import type {
   DecodeResponse,
   RiskScoreResponse,
   ChainsResponse,
+  TopHoldersResponse,
 } from '../types';
 
 const BASE_URL = '/api';
@@ -184,4 +185,8 @@ export async function getRiskScore(address: string, chain?: string): Promise<Ris
 
 export async function decodeContract(txHash: string): Promise<DecodeResponse> {
   return post<DecodeResponse>('/contract-decode', { tx_hash: txHash });
+}
+
+export async function getTopHolders(tokenAddress: string, chain?: string): Promise<TopHoldersResponse> {
+  return post<TopHoldersResponse>('/top-holders', { token_address: tokenAddress, chain });
 }

@@ -238,6 +238,10 @@ function App() {
     arbitrum: 'https://arbiscan.io',
     optimism: 'https://optimistic.etherscan.io',
     base: 'https://basescan.org',
+    bsc: 'https://bscscan.com',
+    avalanche: 'https://snowscan.xyz',
+    fantom: 'https://ftmscan.com',
+    cronos: 'https://cronoscan.com',
   };
 
   const hasResults = !loading && (transactions.length > 0 || graphData);

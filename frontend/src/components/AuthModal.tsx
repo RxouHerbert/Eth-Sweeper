@@ -6,27 +6,18 @@ interface AuthModalProps {
 }
 
 export default function AuthModal({ onClose }: AuthModalProps) {
-  const [mode, setMode] = useState<'login' | 'register'>('login');
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
-  const { login, register } = useAuth();
+  const { connectWallet } = useAuth();
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleConnect = async () => {
     setError('');
     setLoading(true);
-
     try {
-      if (mode === 'login') {
-        await login(email, password);
-      } else {
-        await register(email, password);
-      }
+      await connectWallet();
       onClose();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unknown error');
+      setError(err instanceof Error ? err.message : 'Failed to connect wallet');
     } finally {
       setLoading(false);
     }
@@ -39,50 +30,26 @@ export default function AuthModal({ onClose }: AuthModalProps) {
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between">
-          <h2 className="text-lg font-semibold text-white">
-            {mode === 'login' ? '登入' : '註冊'}
-          </h2>
+          <h2 className="text-lg font-semibold text-white">連接錢包</h2>
           <button onClick={onClose} className="text-gray-500 hover:text-white text-xl">&times;</button>
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-3">
-          <input
-            type="email"
-            placeholder="Email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            required
-            className="w-full px-3 py-2 bg-gray-800 border border-gray-700 rounded-lg text-white placeholder-gray-500 focus:outline-none focus:border-indigo-500"
-          />
-          <input
-            type="password"
-            placeholder="密碼（至少 6 碼）"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            required
-            minLength={6}
-            className="w-full px-3 py-2 bg-gray-800 border border-gray-700 rounded-lg text-white placeholder-gray-500 focus:outline-none focus:border-indigo-500"
-          />
+        <p className="text-sm text-gray-400">使用 MetaMask 錢包簽名登入，無需註冊。</p>
 
-          {error && (
-            <p className="text-red-400 text-sm">{error}</p>
-          )}
+        {error && (
+          <p className="text-red-400 text-sm">{error}</p>
+        )}
 
-          <button
-            type="submit"
-            disabled={loading}
-            className="w-full py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-500 disabled:opacity-50 transition-colors"
-          >
-            {loading ? '處理中...' : mode === 'login' ? '登入' : '註冊'}
-          </button>
-        </form>
+        <button
+          onClick={handleConnect}
+          disabled={loading}
+          className="w-full flex items-center justify-center gap-2 py-2.5 bg-indigo-600 text-white rounded-lg hover:bg-indigo-500 disabled:opacity-50 transition-colors"
+        >
+          {loading ? '簽名中...' : '連接 MetaMask'}
+        </button>
 
-        <p className="text-center text-sm text-gray-400">
-          {mode === 'login' ? (
-            <>還沒有帳號？<button onClick={() => setMode('register')} className="text-indigo-400 hover:underline">註冊</button></>
-          ) : (
-            <>已有帳號？<button onClick={() => setMode('login')} className="text-indigo-400 hover:underline">登入</button></>
-          )}
+        <p className="text-xs text-gray-500 text-center">
+          連接後會要求簽名驗證，不會發送任何交易。
         </p>
       </div>
     </div>

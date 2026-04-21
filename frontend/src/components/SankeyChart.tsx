@@ -83,7 +83,6 @@ export default function SankeyChart({ transactions, centerAddress }: SankeyChart
     const height = 300;
 
     const generator = sankey<SNode, SLink>()
-      .nodeId((_d, i) => i)
       .nodeWidth(12)
       .nodePadding(8)
       .extent([

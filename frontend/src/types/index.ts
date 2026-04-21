@@ -64,8 +64,12 @@ export interface BalanceResponse {
 
 export interface User {
   id: string;
-  email: string;
+  wallet_address: string;
   created_at: string;
+}
+
+export interface NonceResponse {
+  nonce: string;
 }
 
 export interface AuthResponse {

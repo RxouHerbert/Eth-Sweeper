@@ -275,7 +275,11 @@ function App() {
             <div className="flex justify-center gap-2 text-sm">
               {isAuthenticated ? (
                 <>
-                  <span className="text-gray-400">{user?.email}</span>
+                  <span className="text-gray-400 font-mono text-xs">
+                    {user?.wallet_address
+                      ? `${user.wallet_address.slice(0, 6)}...${user.wallet_address.slice(-4)}`
+                      : ''}
+                  </span>
                   <button onClick={logout} className="text-indigo-400 hover:underline">登出</button>
                 </>
               ) : (
@@ -283,7 +287,7 @@ function App() {
                   onClick={() => setShowAuthModal(true)}
                   className="text-indigo-400 hover:underline"
                 >
-                  登入 / 註冊
+                  連接錢包
                 </button>
               )}
             </div>

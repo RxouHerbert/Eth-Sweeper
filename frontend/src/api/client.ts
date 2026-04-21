@@ -5,6 +5,8 @@ import type {
   GraphResponse,
   BalanceResponse,
   AuthResponse,
+  NonceResponse,
+  User,
   UserMarksResponse,
   UserNamesResponse,
   UserHistoryResponse,
@@ -104,16 +106,16 @@ export async function getChains(): Promise<ChainsResponse> {
 
 // Auth API
 
-export async function register(email: string, password: string): Promise<AuthResponse> {
-  return post<AuthResponse>('/auth/register', { email, password });
+export async function getNonce(address: string): Promise<NonceResponse> {
+  return get<NonceResponse>(`/auth/nonce?address=${address}`);
 }
 
-export async function login(email: string, password: string): Promise<AuthResponse> {
-  return post<AuthResponse>('/auth/login', { email, password });
+export async function verifySignature(address: string, signature: string): Promise<AuthResponse> {
+  return post<AuthResponse>('/auth/verify', { address, signature });
 }
 
-export async function getMe(): Promise<AuthResponse['user']> {
-  return get<AuthResponse['user']>('/auth/me');
+export async function getMe(): Promise<User> {
+  return get<User>('/auth/me');
 }
 
 // User data API (require auth)

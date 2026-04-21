@@ -1,8 +1,8 @@
 import { createContext, useContext, useState, useEffect, useCallback, type ReactNode } from 'react';
 import type { User } from '../types';
 import {
-  login as apiLogin,
-  register as apiRegister,
+  getNonce,
+  verifySignature,
   getMe,
   setAuthToken,
   getAuthToken,
@@ -11,8 +11,7 @@ import {
 interface AuthContextType {
   user: User | null;
   loading: boolean;
-  login: (email: string, password: string) => Promise<void>;
-  register: (email: string, password: string) => Promise<void>;
+  connectWallet: () => Promise<void>;
   logout: () => void;
   isAuthenticated: boolean;
 }
@@ -37,14 +36,33 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
-  const login = useCallback(async (email: string, password: string) => {
-    const resp = await apiLogin(email, password);
-    setAuthToken(resp.token);
-    setUser(resp.user);
-  }, []);
+  const connectWallet = useCallback(async () => {
+    if (!window.ethereum) {
+      throw new Error('請先安裝 MetaMask');
+    }
 
-  const register = useCallback(async (email: string, password: string) => {
-    const resp = await apiRegister(email, password);
+    const accounts = await window.ethereum.request({
+      method: 'eth_requestAccounts',
+    }) as string[];
+
+    if (accounts.length === 0) {
+      throw new Error('未找到帳戶');
+    }
+
+    const address = accounts[0];
+
+    // Get nonce from backend
+    const { nonce } = await getNonce(address);
+
+    // Sign the message
+    const message = `Sign in to ETH Sweeper\nNonce: ${nonce}`;
+    const signature = await window.ethereum.request({
+      method: 'personal_sign',
+      params: [message, address],
+    }) as string;
+
+    // Verify on backend
+    const resp = await verifySignature(address, signature);
     setAuthToken(resp.token);
     setUser(resp.user);
   }, []);
@@ -59,8 +77,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       value={{
         user,
         loading,
-        login,
-        register,
+        connectWallet,
         logout,
         isAuthenticated: user !== null,
       }}

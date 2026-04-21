@@ -55,9 +55,9 @@ export default function TransactionTimeline({ transactions, centerAddress }: Tra
           <Tooltip
             contentStyle={{ backgroundColor: '#1f2937', border: '1px solid #374151', borderRadius: 8, fontSize: 12 }}
             labelStyle={{ color: '#e5e7eb' }}
-            formatter={(value: number, name: string) => {
-              const label = name === 'inCount' ? '轉入' : '轉出';
-              return [value, label];
+            formatter={(value, name) => {
+              const label = String(name) === 'inCount' ? '轉入' : '轉出';
+              return [Number(value ?? 0), label];
             }}
           />
           <Bar dataKey="inCount" fill="#34d399" name="inCount" radius={[2, 2, 0, 0]} />

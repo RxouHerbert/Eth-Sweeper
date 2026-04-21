@@ -1,0 +1,23 @@
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - '*.md'
+      - 'docs/**'
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build Backend Image
+        run: docker build -t eth-sweeper-backend ./backend
+
+      - name: Build Frontend Image
+        run: docker build -t eth-sweeper-frontend ./frontend
+
+      - name: Docker Compose Validation
+        run: docker compose config

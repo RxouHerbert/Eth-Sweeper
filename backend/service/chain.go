@@ -49,6 +49,34 @@ var supportedChains = []ChainInfo{
 		NativeToken: "ETH",
 		ExplorerURL: "https://basescan.org",
 	},
+	{
+		Name:        "bsc",
+		ChainID:     "56",
+		DisplayName: "BNB Chain",
+		NativeToken: "BNB",
+		ExplorerURL: "https://bscscan.com",
+	},
+	{
+		Name:        "avalanche",
+		ChainID:     "43114",
+		DisplayName: "Avalanche",
+		NativeToken: "AVAX",
+		ExplorerURL: "https://snowscan.xyz",
+	},
+	{
+		Name:        "fantom",
+		ChainID:     "250",
+		DisplayName: "Fantom",
+		NativeToken: "FTM",
+		ExplorerURL: "https://ftmscan.com",
+	},
+	{
+		Name:        "cronos",
+		ChainID:     "25",
+		DisplayName: "Cronos",
+		NativeToken: "CRO",
+		ExplorerURL: "https://cronoscan.com",
+	},
 }
 
 var chainMap map[string]ChainInfo

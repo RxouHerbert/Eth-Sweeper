@@ -47,8 +47,21 @@ func TestGetChainInfo_CaseInsensitive(t *testing.T) {
 
 func TestGetSupportedChains(t *testing.T) {
 	chains := GetSupportedChains()
-	if len(chains) != 5 {
-		t.Errorf("expected 5 supported chains, got %d", len(chains))
+	if len(chains) != 9 {
+		t.Errorf("expected 9 supported chains, got %d", len(chains))
+	}
+}
+
+func TestGetChainInfo_BSC(t *testing.T) {
+	info, err := GetChainInfo("bsc")
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if info.ChainID != "56" {
+		t.Errorf("expected chainID 56, got %s", info.ChainID)
+	}
+	if info.NativeToken != "BNB" {
+		t.Errorf("expected native token BNB, got %s", info.NativeToken)
 	}
 }
 

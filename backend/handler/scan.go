@@ -294,6 +294,12 @@ func (h *Handler) GetTopHolders(c *gin.Context) {
 	c.JSON(http.StatusOK, resp)
 }
 
+// GET /api/influencers — 影響力人物列表
+func (h *Handler) GetInfluencers(c *gin.Context) {
+	influencers := service.GetInfluencers()
+	c.JSON(http.StatusOK, model.InfluencersResponse{Influencers: influencers})
+}
+
 func isValidEthAddress(addr string) bool {
 	if len(addr) != 42 {
 		return false

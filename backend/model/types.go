@@ -338,3 +338,22 @@ type TopHoldersResponse struct {
 	Holders                []HolderEntry `json:"holders"`
 	TotalTransfersAnalyzed int           `json:"total_transfers_analyzed"`
 }
+
+// Influencer types
+
+type InfluencerWallet struct {
+	Address string `json:"address"`
+	Chain   string `json:"chain"`
+	Label   string `json:"label"`
+}
+
+type Influencer struct {
+	Name        string             `json:"name"`
+	Description string             `json:"description"`
+	Wallets     []InfluencerWallet `json:"wallets"`
+	XURL        string             `json:"x_url"`
+}
+
+type InfluencersResponse struct {
+	Influencers []Influencer `json:"influencers"`
+}

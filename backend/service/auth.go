@@ -2,35 +2,37 @@ package service
 
 import (
 	"context"
+	"crypto/rand"
+	"encoding/hex"
 	"errors"
 	"eth-sweeper/db"
 	"eth-sweeper/model"
 	"fmt"
 	"log"
 	"os"
+	"strings"
 	"time"
 
+	"github.com/ethereum/go-ethereum/accounts"
+	"github.com/ethereum/go-ethereum/crypto"
 	"github.com/golang-jwt/jwt/v5"
 	"go.mongodb.org/mongo-driver/v2/bson"
 	"go.mongodb.org/mongo-driver/v2/mongo"
-	"golang.org/x/crypto/bcrypt"
 )
 
-// userDoc is an intermediate type for decoding MongoDB documents
-// where _id is stored as ObjectID.
 type userDoc struct {
-	ID        bson.ObjectID `bson:"_id"`
-	Email     string        `bson:"email"`
-	Password  string        `bson:"password"`
-	CreatedAt string        `bson:"created_at"`
+	ID            bson.ObjectID `bson:"_id"`
+	WalletAddress string        `bson:"wallet_address"`
+	Nonce         string        `bson:"nonce"`
+	CreatedAt     string        `bson:"created_at"`
 }
 
 func docToUser(d userDoc) model.User {
 	return model.User{
-		ID:        d.ID.Hex(),
-		Email:     d.Email,
-		Password:  d.Password,
-		CreatedAt: d.CreatedAt,
+		ID:            d.ID.Hex(),
+		WalletAddress: d.WalletAddress,
+		Nonce:         d.Nonce,
+		CreatedAt:     d.CreatedAt,
 	}
 }
 
@@ -47,71 +49,109 @@ func NewAuthService() *AuthService {
 	return &AuthService{jwtSecret: []byte(secret)}
 }
 
-func (s *AuthService) Register(email, password string) (*model.AuthResponse, error) {
+func generateNonce() (string, error) {
+	b := make([]byte, 16)
+	if _, err := rand.Read(b); err != nil {
+		return "", err
+	}
+	return hex.EncodeToString(b), nil
+}
+
+// GetOrCreateNonce returns a nonce for the given wallet address.
+// Creates a new user if one does not exist.
+func (s *AuthService) GetOrCreateNonce(address string) (string, error) {
+	address = strings.ToLower(address)
+
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 
-	var existing userDoc
-	err := db.Users().FindOne(ctx, bson.M{"email": email}).Decode(&existing)
-	if err == nil {
-		return nil, errors.New("email already registered")
-	}
-	if !errors.Is(err, mongo.ErrNoDocuments) {
-		return nil, fmt.Errorf("database error: %w", err)
-	}
-
-	hashed, err := bcrypt.GenerateFromPassword([]byte(password), bcrypt.DefaultCost)
+	nonce, err := generateNonce()
 	if err != nil {
-		return nil, fmt.Errorf("failed to hash password: %w", err)
+		return "", fmt.Errorf("failed to generate nonce: %w", err)
 	}
 
-	user := model.User{
-		Email:     email,
-		Password:  string(hashed),
-		CreatedAt: time.Now().UTC().Format(time.RFC3339),
-	}
+	var doc userDoc
+	err = db.Users().FindOne(ctx, bson.M{"wallet_address": address}).Decode(&doc)
 
-	result, err := db.Users().InsertOne(ctx, user)
+	if errors.Is(err, mongo.ErrNoDocuments) {
+		// Create new user
+		_, insertErr := db.Users().InsertOne(ctx, model.User{
+			WalletAddress: address,
+			Nonce:         nonce,
+			CreatedAt:     time.Now().UTC().Format(time.RFC3339),
+		})
+		if insertErr != nil {
+			return "", fmt.Errorf("failed to create user: %w", insertErr)
+		}
+		return nonce, nil
+	}
 	if err != nil {
-		return nil, fmt.Errorf("failed to create user: %w", err)
+		return "", fmt.Errorf("database error: %w", err)
 	}
 
-	user.ID = result.InsertedID.(bson.ObjectID).Hex()
-	user.Password = ""
-
-	token, err := s.generateToken(user.ID)
+	// Update nonce for existing user
+	_, err = db.Users().UpdateOne(ctx, bson.M{"wallet_address": address}, bson.M{"$set": bson.M{"nonce": nonce}})
 	if err != nil {
-		return nil, err
+		return "", fmt.Errorf("failed to update nonce: %w", err)
 	}
 
-	return &model.AuthResponse{Token: token, User: user}, nil
+	return nonce, nil
 }
 
-func (s *AuthService) Login(email, password string) (*model.AuthResponse, error) {
+// VerifySignature verifies the MetaMask signature and returns an AuthResponse with JWT.
+func (s *AuthService) VerifySignature(address, signature string) (*model.AuthResponse, error) {
+	address = strings.ToLower(address)
+
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 
 	var doc userDoc
-	err := db.Users().FindOne(ctx, bson.M{"email": email}).Decode(&doc)
-	if errors.Is(err, mongo.ErrNoDocuments) {
-		return nil, errors.New("invalid email or password")
-	}
-	if err != nil {
-		return nil, fmt.Errorf("database error: %w", err)
+	if err := db.Users().FindOne(ctx, bson.M{"wallet_address": address}).Decode(&doc); err != nil {
+		return nil, errors.New("user not found, request nonce first")
 	}
 
-	if err := bcrypt.CompareHashAndPassword([]byte(doc.Password), []byte(password)); err != nil {
-		return nil, errors.New("invalid email or password")
+	// Construct the signed message
+	message := fmt.Sprintf("Sign in to ETH Sweeper\nNonce: %s", doc.Nonce)
+	msgHash := accounts.TextHash([]byte(message))
+
+	// Decode signature
+	sigBytes, err := hex.DecodeString(strings.TrimPrefix(signature, "0x"))
+	if err != nil {
+		return nil, errors.New("invalid signature format")
 	}
+
+	if len(sigBytes) != 65 {
+		return nil, errors.New("invalid signature length")
+	}
+
+	// Fix recovery id (MetaMask uses 27/28, ecrecover wants 0/1)
+	if sigBytes[64] >= 27 {
+		sigBytes[64] -= 27
+	}
+
+	// Recover public key
+	pubKey, err := crypto.SigToPub(msgHash, sigBytes)
+	if err != nil {
+		return nil, errors.New("failed to recover public key")
+	}
+
+	recoveredAddr := strings.ToLower(crypto.PubkeyToAddress(*pubKey).Hex())
+	if recoveredAddr != address {
+		return nil, errors.New("signature does not match address")
+	}
+
+	// Rotate nonce after successful verification
+	newNonce, _ := generateNonce()
+	db.Users().UpdateOne(ctx, bson.M{"wallet_address": address}, bson.M{"$set": bson.M{"nonce": newNonce}})
 
 	user := docToUser(doc)
+	user.Nonce = ""
 
-	token, err := s.generateToken(user.ID)
+	token, err := s.generateToken(user.WalletAddress)
 	if err != nil {
 		return nil, err
 	}
 
-	user.Password = ""
 	return &model.AuthResponse{Token: token, User: user}, nil
 }
 
@@ -131,38 +171,33 @@ func (s *AuthService) ValidateToken(tokenStr string) (string, error) {
 		return "", errors.New("invalid token claims")
 	}
 
-	userID, ok := claims["user_id"].(string)
+	walletAddress, ok := claims["wallet_address"].(string)
 	if !ok {
-		return "", errors.New("invalid user_id in token")
+		return "", errors.New("invalid wallet_address in token")
 	}
 
-	return userID, nil
+	return walletAddress, nil
 }
 
-func (s *AuthService) GetUserByID(userID string) (*model.User, error) {
+func (s *AuthService) GetUserByWallet(walletAddress string) (*model.User, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 
-	oid, err := bson.ObjectIDFromHex(userID)
-	if err != nil {
-		return nil, errors.New("invalid user ID")
-	}
-
 	var doc userDoc
-	if err := db.Users().FindOne(ctx, bson.M{"_id": oid}).Decode(&doc); err != nil {
+	if err := db.Users().FindOne(ctx, bson.M{"wallet_address": strings.ToLower(walletAddress)}).Decode(&doc); err != nil {
 		return nil, errors.New("user not found")
 	}
 
 	user := docToUser(doc)
-	user.Password = ""
+	user.Nonce = ""
 	return &user, nil
 }
 
-func (s *AuthService) generateToken(userID string) (string, error) {
+func (s *AuthService) generateToken(walletAddress string) (string, error) {
 	claims := jwt.MapClaims{
-		"user_id": userID,
-		"exp":     time.Now().Add(24 * time.Hour).Unix(),
-		"iat":     time.Now().Unix(),
+		"wallet_address": walletAddress,
+		"exp":            time.Now().Add(24 * time.Hour).Unix(),
+		"iat":            time.Now().Unix(),
 	}
 
 	token := jwt.NewWithClaims(jwt.SigningMethodHS256, claims)

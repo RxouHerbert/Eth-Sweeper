@@ -48,13 +48,13 @@ func ensureIndexes() error {
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 
-	// Unique index on users.email
+	// Unique index on users.wallet_address
 	_, err := database.Collection("users").Indexes().CreateOne(ctx, mongo.IndexModel{
-		Keys:    bson.D{{Key: "email", Value: 1}},
+		Keys:    bson.D{{Key: "wallet_address", Value: 1}},
 		Options: options.Index().SetUnique(true),
 	})
 	if err != nil {
-		return fmt.Errorf("users email index: %w", err)
+		return fmt.Errorf("users wallet_address index: %w", err)
 	}
 
 	// Unique compound index on marks {user_id, address}

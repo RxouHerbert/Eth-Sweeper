@@ -132,20 +132,23 @@ type EtherscanNFTTx struct {
 // Auth types
 
 type User struct {
-	ID        string `json:"id" bson:"_id,omitempty"`
-	Email     string `json:"email" bson:"email"`
-	Password  string `json:"-" bson:"password"`
-	CreatedAt string `json:"created_at" bson:"created_at"`
+	ID            string `json:"id" bson:"_id,omitempty"`
+	WalletAddress string `json:"wallet_address" bson:"wallet_address"`
+	Nonce         string `json:"-" bson:"nonce"`
+	CreatedAt     string `json:"created_at" bson:"created_at"`
 }
 
-type RegisterRequest struct {
-	Email    string `json:"email" binding:"required,email"`
-	Password string `json:"password" binding:"required,min=6,max=72"`
+type NonceRequest struct {
+	Address string `form:"address" binding:"required"`
 }
 
-type LoginRequest struct {
-	Email    string `json:"email" binding:"required,email"`
-	Password string `json:"password" binding:"required"`
+type NonceResponse struct {
+	Nonce string `json:"nonce"`
+}
+
+type VerifyRequest struct {
+	Address   string `json:"address" binding:"required"`
+	Signature string `json:"signature" binding:"required"`
 }
 
 type AuthResponse struct {

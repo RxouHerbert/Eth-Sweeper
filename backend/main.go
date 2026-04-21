@@ -25,6 +25,13 @@ func main() {
 
 	etherscanClient := service.NewEtherscanClient()
 	clientFactory := service.NewClientFactory()
+
+	wsHub := service.NewWSHub(clientFactory)
+	go wsHub.Run()
+	go wsHub.StartPolling()
+
+	wsHandler := handler.NewWSHandler(wsHub)
+
 	graphService := service.NewGraphService(etherscanClient)
 	authService := service.NewAuthService()
 	userService := service.NewUserService()
@@ -48,6 +55,8 @@ func main() {
 		AllowHeaders:     []string{"Content-Type", "Authorization"},
 		AllowCredentials: true,
 	}))
+
+	r.GET("/ws", wsHandler.HandleWebSocket)
 
 	api := r.Group("/api")
 	{

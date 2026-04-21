@@ -12,6 +12,7 @@ import GasAnalyticsCard from './components/GasAnalyticsCard';
 import TokenApprovalsCard from './components/TokenApprovalsCard';
 import RiskScoreCard from './components/RiskScoreCard';
 import TopHoldersCard from './components/TopHoldersCard';
+import InfluencerPanel from './components/InfluencerPanel';
 import LiveTransactions from './components/LiveTransactions';
 import ChainSelector from './components/ChainSelector';
 import AuthModal from './components/AuthModal';
@@ -367,6 +368,10 @@ function App() {
           )}
 
           {/* Search History */}
+          {!hasResults && !loading && (
+            <InfluencerPanel selectedChain={selectedChain} onScan={handleScan} />
+          )}
+
           {!hasResults && !loading && history.length > 0 && (
             <SearchHistory
               history={history}

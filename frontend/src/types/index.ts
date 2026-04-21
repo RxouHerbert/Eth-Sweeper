@@ -202,3 +202,21 @@ export interface TopHoldersResponse {
   holders: HolderEntry[];
   total_transfers_analyzed: number;
 }
+
+// Influencer types
+export interface InfluencerWallet {
+  address: string;
+  chain: string;
+  label: string;
+}
+
+export interface Influencer {
+  name: string;
+  description: string;
+  wallets: InfluencerWallet[];
+  x_url: string;
+}
+
+export interface InfluencersResponse {
+  influencers: Influencer[];
+}
